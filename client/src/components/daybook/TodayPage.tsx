@@ -1,22 +1,26 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { BellRing, CalendarDays, Check, CircleCheck, StickyNote, UserRound, UtensilsCrossed } from 'lucide-react';
+import { BellRing, CalendarDays, Check, ChevronRight, CircleCheck, Shirt, StickyNote, UserRound, UtensilsCrossed } from 'lucide-react';
 import { formatClock, intlLocale } from '../../i18n/format';
 import { formatVital, type UnitSystem } from '../../lib/units';
-import { nextThing, partOfDay, readTitle, type BookEvent, type DayItem } from '../../lib/dayBook';
-import { firstName, itemName, OfflineLine, sameDay, u, usePages, useUpright, weatherKey, weekday, WeatherIcon, type PageProps } from './shared';
+import { clothing, nextThing, partOfDay, readTitle, type BookEvent, type DayItem } from '../../lib/dayBook';
+import { dayName, firstName, itemName, OfflineLine, sameDay, u, usePages, useUpright, weatherKey, weekday, WeatherIcon, type PageProps } from './shared';
 
 interface TodayProps extends PageProps {
     items: DayItem[];
     events: BookEvent[];
     units: UnitSystem;
     onItem: (item: DayItem) => void;
+    onComing: () => void;
 }
 
-const TodayPage: React.FC<TodayProps> = ({ data, now, weather, offlineSince, items, events, units, onItem }) => {
+const TodayPage: React.FC<TodayProps> = ({ data, now, weather, offlineSince, items, events, units, onItem, onComing }) => {
     const { t } = useTranslation(['daybook', 'common']);
     const next = nextThing(items, events, now);
-    const upcoming = data.upcoming.filter((e) => readTitle(e.title).kind === null);
+    const later = data.upcoming.filter((e) => readTitle(e.title).kind === null);
+    // With nothing left today, the big card already shows the first of these.
+    const upcoming = next ? later : later.slice(1);
+    const wear = weather ? clothing(weather.feelsLikeC, weather.dayCode) : null;
 
     const rows = [
         ...events.filter((e) => e !== next?.event && readTitle(e.title).kind === null && new Date(e.end_time ?? e.start_time) >= now)
@@ -28,10 +32,11 @@ const TodayPage: React.FC<TodayProps> = ({ data, now, weather, offlineSince, ite
         ...data.notes.map((n) => ({ key: n.id, icon: StickyNote, bold: t('daybook:rows.note', { name: firstName(n.author_name) }), text: n.content })),
         ...upcoming.slice(0, 3).map((e) => {
             const at = new Date(e.start_time);
-            return { key: `u-${e.id}-${e.start_time}`, icon: CalendarDays, bold: `${weekday(at)} ${formatClock(at)}`, text: e.title };
+            return { key: `u-${e.id}-${e.start_time}`, icon: CalendarDays, bold: `${dayName(t, at, now)}, ${formatClock(at)}:`, text: e.title };
         }),
     ];
-    const rowPages = usePages(rows, useUpright() ? 2 : 3);
+    const perPage = useUpright() ? 1 : 2;
+    const rowPages = usePages(rows, perPage, perPage);
     // Done items leave the first page as soon as the list is too long for it.
     const fits = items.length <= 5;
     const dayPages = usePages(fits ? items : [...items.filter((i) => i.state !== 'done'), ...items.filter((i) => i.state === 'done')], 5);
@@ -59,7 +64,11 @@ const TodayPage: React.FC<TodayProps> = ({ data, now, weather, offlineSince, ite
                 {weather && (
                     <div className="db-weather">
                         <WeatherIcon weather={weather} size={84} />
-                        <div><p className="db-temp">{Math.round(weather.temp)}°</p><p>{t(`daybook:weather.${weatherKey(weather.code)}`)}</p></div>
+                        <div>
+                            <p className="db-temp">{Math.round(weather.temp)}°</p>
+                            <p>{t(`daybook:weather.${weatherKey(weather.code)}`)}</p>
+                            <p className="db-range">{t('daybook:range', { high: Math.round(weather.high), low: Math.round(weather.low) })}</p>
+                        </div>
                     </div>
                 )}
                 {sugar && (
@@ -70,6 +79,7 @@ const TodayPage: React.FC<TodayProps> = ({ data, now, weather, offlineSince, ite
                     </div>
                 )}
             </section>
+            {wear && <p className="db-wear"><Shirt style={u(32)} aria-hidden="true" />{t(`daybook:wear.${wear.wear}`)}{wear.also && ` ${t(`daybook:wear.${wear.also}`)}`}</p>}
             <OfflineLine since={offlineSince} />
 
             <section className="db-cols">
@@ -85,13 +95,25 @@ const TodayPage: React.FC<TodayProps> = ({ data, now, weather, offlineSince, ite
                                     : t('daybook:next.at', { time: formatClock(next.at) })}
                             </span>
                         </button>
+                    ) : later[0] ? (
+                        <button type="button" className="db-next clear" onClick={onComing}>
+                            <CircleCheck style={u(64)} aria-hidden="true" />
+                            <span>
+                                <small>{t('daybook:next.then')}</small>
+                                <strong>{later[0].title}</strong>
+                                {t('daybook:next.dayAt', { day: dayName(t, new Date(later[0].start_time), now), time: formatClock(later[0].start_time) })}
+                            </span>
+                        </button>
                     ) : (
                         <div className="db-next clear"><CircleCheck style={u(64)} aria-hidden="true" /><strong>{t('daybook:next.nothing')}</strong></div>
                     )}
                     {rowPages.shown.map(({ key, icon: Icon, bold, text }) => (
                         <div key={key} className="db-row"><Icon style={u(44)} aria-hidden="true" /><div><b>{bold}</b> {text}</div></div>
                     ))}
-                    {rowPages.more}
+                    <div className="db-two">
+                        {rowPages.more}
+                        <button type="button" className="db-btn db-more" onClick={onComing}>{t('daybook:coming.title')}<ChevronRight style={u(36)} aria-hidden="true" /></button>
+                    </div>
                 </div>
                 <div>
                     <h2 className="db-list-title">

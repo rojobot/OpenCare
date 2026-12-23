@@ -1,3 +1,5 @@
+import { cleanInfoList } from '../lib/infoLists';
+import { cleanPhoto } from '../lib/tabletMessages';
 import { germanError } from '../lib/i18n';
 import { parseTimeOfDay } from '../lib/dayBook';
 import { Router, Response } from 'express';
@@ -95,6 +97,7 @@ router.get('/export', async (req: CircleRequest, res: Response) => {
             messages,
             documents,
             contacts,
+            infoLists,
             expenses,
             expenseSettlements,
             aidRecords,
@@ -125,6 +128,7 @@ router.get('/export', async (req: CircleRequest, res: Response) => {
             byCircle('messages'),
             byCircle('documents'),
             byCircle('contacts'),
+            byCircle('info_lists'),
             byCircle('expenses'),
             byCircle('expense_settlements'),
             byCircle('aid_records'),
@@ -152,6 +156,7 @@ router.get('/export', async (req: CircleRequest, res: Response) => {
                     messages: messages.rows,
                     documents: documents.rows,
                     contacts: contacts.rows,
+                    info_lists: infoLists.rows,
                     expenses: expenses.rows,
                     expense_settlements: expenseSettlements.rows,
                     aid_records: aidRecords.rows,
@@ -515,14 +520,31 @@ router.post('/import', async (req: CircleRequest, res: Response) => {
                 continue;
             }
             await insert('contacts',
-                ['circle_id', 'name', 'category', 'organization', 'phone', 'phone2', 'email', 'address', 'has_key', 'notes', 'created_at', 'updated_at'],
+                ['circle_id', 'name', 'category', 'organization', 'phone', 'phone2', 'email', 'address', 'has_key', 'notes', 'photo', 'tablet_place', 'created_at', 'updated_at'],
                 [circleId, row.name,
                     typeof row.category === 'string' && row.category ? row.category : 'other',
                     textOrNull(row.organization), textOrNull(row.phone), textOrNull(row.phone2),
                     textOrNull(row.email), textOrNull(row.address), boolOr(row.has_key, false),
-                    textOrNull(row.notes), tsOrNow(row.created_at), tsOrNow(row.updated_at)]
+                    textOrNull(row.notes), cleanPhoto(row.photo) ?? null,
+                    Number.isInteger(row.tablet_place) && row.tablet_place >= 0 && row.tablet_place <= 6 ? row.tablet_place : null,
+                    tsOrNow(row.created_at), tsOrNow(row.updated_at)]
             );
             bump(imported, 'contacts');
+        }
+
+        // 16b. info_lists
+        for (const row of asArray(data.info_lists)) {
+            const list = cleanInfoList(row);
+            if (!list) {
+                bump(skipped, 'info_lists');
+                continue;
+            }
+            await insert('info_lists',
+                ['circle_id', 'title', 'on_tablet', 'items', 'updated_by_name', 'created_at', 'updated_at'],
+                [circleId, list.title, list.on_tablet, JSON.stringify(list.items),
+                    textOrNull(row.updated_by_name)?.slice(0, 100) ?? null, tsOrNow(row.created_at), tsOrNow(row.updated_at)]
+            );
+            bump(imported, 'info_lists');
         }
 
         // 17. expenses (paid_by must be a member of the current circle;

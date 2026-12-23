@@ -421,6 +421,9 @@ CREATE TABLE contacts (
     address TEXT,
     has_key BOOLEAN NOT NULL DEFAULT FALSE,
     notes TEXT,
+    -- On the resident's tablet: 1 to 6 come first, in that order; 0 is not shown; NULL is with the others.
+    photo TEXT,
+    tablet_place SMALLINT CHECK (tablet_place BETWEEN 0 AND 6),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -563,6 +566,8 @@ CREATE TABLE kiosk_devices (
     settings JSONB NOT NULL DEFAULT '{}',
     created_by UUID REFERENCES users(id) ON DELETE SET NULL,
     last_seen_at TIMESTAMP,
+    -- The family were told it is out of reach (lib/dayWatch); cleared when it is back.
+    offline_alerted_at TIMESTAMP,
     revoked_at TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -716,6 +721,20 @@ CREATE TABLE tablet_messages (
 );
 CREATE INDEX idx_tablet_messages_circle ON tablet_messages(circle_id, created_at DESC);
 
+-- Lists the family write for the resident to read on the tablet.
+CREATE TABLE info_lists (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    circle_id UUID NOT NULL REFERENCES care_circles(id) ON DELETE CASCADE,
+    title VARCHAR(60) NOT NULL,
+    on_tablet BOOLEAN NOT NULL DEFAULT TRUE,
+    items JSONB NOT NULL DEFAULT '[]',
+    version INTEGER NOT NULL DEFAULT 1,
+    updated_by_name VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_info_lists_circle ON info_lists(circle_id);
+
 -- Alerts for the resident's routine, and the "Are you all right?" question on quiet mornings.
 CREATE TABLE day_watch (
     circle_id UUID PRIMARY KEY REFERENCES care_circles(id) ON DELETE CASCADE,
@@ -724,6 +743,7 @@ CREATE TABLE day_watch (
     checkin BOOLEAN NOT NULL DEFAULT FALSE,
     checkin_time TIME NOT NULL DEFAULT '10:00',
     answer_minutes INTEGER NOT NULL DEFAULT 15,
+    tablet_alerts BOOLEAN NOT NULL DEFAULT FALSE,
     email BOOLEAN NOT NULL DEFAULT FALSE,
     member_ids JSONB NOT NULL DEFAULT '[]',
     away_from DATE,

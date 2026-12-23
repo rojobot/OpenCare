@@ -13,6 +13,7 @@ import Emergency from './pages/Emergency';
 import Handover from './pages/Handover';
 import ConsultationPrep from './pages/ConsultationPrep';
 const DoctorVisits = React.lazy(() => import('./pages/DoctorVisits'));
+const Lists = React.lazy(() => import('./pages/Lists'));
 const Around = React.lazy(() => import('./pages/Around'));
 import Onboarding from './pages/Onboarding';
 import Dashboard from './pages/Dashboard';
@@ -120,6 +121,7 @@ function App() {
                 <Route path="/documents" element={<Documents />} />
                 <Route path="/contacts" element={<Contacts />} />
                 <Route path="/recipient" element={<Recipient />} />
+                <Route path="/lists" element={<Lists />} />
                 <Route path="/around" element={<Around />} />
                 <Route path="/doctor-visits" element={<DoctorVisits />} />
                 <Route path="/consultation" element={<ConsultationPrep />} />

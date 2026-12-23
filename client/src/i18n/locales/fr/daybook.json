@@ -50,7 +50,9 @@
     "next": "Ensuite",
     "nothing": "Plus rien à faire",
     "at": "à {{time}}",
-    "in": "à {{time}}, dans {{minutes}} minutes"
+    "in": "à {{time}}, dans {{minutes}} minutes",
+    "then": "Plus rien aujourd'hui. Ensuite :",
+    "dayAt": "{{day}} à {{time}}"
   },
   "myDay": {
     "title": "Ma journée",
@@ -136,7 +138,6 @@
   },
   "notes": {
     "title": "Notes",
-    "subtitle": "De votre famille",
     "shopping": "Liste de courses",
     "empty": "Pas de note aujourd'hui.",
     "read": "Lisez-les-moi"
@@ -182,7 +183,10 @@
     "notes": "Je peux vous lire vos notes.",
     "shopping": "Votre famille voit aussi cette liste.",
     "radio": "Cette page n'est pas encore prête.",
-    "sleep": "Heures calmes jusqu'à {{time}}. Dormez bien, {{name}}."
+    "sleep": "Heures calmes jusqu'à {{time}}. Dormez bien, {{name}}.",
+    "coming": "Voici ce qui est prévu dans les deux prochaines semaines.",
+    "info": "Touchez ce que vous voulez voir.",
+    "list": "Je peux vous le lire."
   },
   "settings": {
     "title": "Disposition",
@@ -240,5 +244,34 @@
       "routine": "Ma routine"
     },
     "back": "Notes"
+  },
+  "tomorrow": "Demain",
+  "range": "Max. {{high}}°, min. {{low}}°",
+  "wear": {
+    "veryCold": "Très froid : manteau chaud, bonnet et gants.",
+    "cold": "Froid : mettez un manteau chaud.",
+    "cool": "Frais : prenez une veste.",
+    "mild": "Doux : un chandail suffit.",
+    "warm": "Il fait bon : vêtements légers.",
+    "hot": "Chaud : vêtements légers, restez au frais.",
+    "umbrella": "Prenez un parapluie.",
+    "slippery": "Attention, ça peut glisser dehors."
+  },
+  "coming": {
+    "title": "À venir",
+    "none": "Rien de prévu pour l'instant.",
+    "with": "avec {{names}}"
+  },
+  "info": {
+    "title": "Mes informations",
+    "me": "À mon sujet",
+    "back": "Retour",
+    "read": "Lisez-le-moi",
+    "changed": "Modifié par {{name}}, {{date}}",
+    "name": "Mon nom",
+    "address": "Mon adresse",
+    "phone": "Mon téléphone",
+    "doctor": "Mon médecin",
+    "pharmacy": "Ma pharmacie"
   }
 }

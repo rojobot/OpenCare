@@ -50,7 +50,9 @@
     "next": "Als Nächstes",
     "nothing": "Nichts mehr zu tun",
     "at": "um {{time}}",
-    "in": "um {{time}}, in {{minutes}} Minuten"
+    "in": "um {{time}}, in {{minutes}} Minuten",
+    "then": "Heute nichts mehr. Danach:",
+    "dayAt": "{{day}} um {{time}}"
   },
   "myDay": {
     "title": "Mein Tag",
@@ -136,7 +138,6 @@
   },
   "notes": {
     "title": "Notizen",
-    "subtitle": "Von Ihrer Familie",
     "shopping": "Einkaufsliste",
     "empty": "Heute keine Notizen.",
     "read": "Lesen Sie mir vor"
@@ -182,7 +183,10 @@
     "notes": "Ich kann Ihnen Ihre Notizen vorlesen.",
     "shopping": "Ihre Familie sieht diese Liste auch.",
     "radio": "Diese Seite ist noch nicht fertig.",
-    "sleep": "Ruhezeit bis {{time}}. Schlafen Sie gut, {{name}}."
+    "sleep": "Ruhezeit bis {{time}}. Schlafen Sie gut, {{name}}.",
+    "coming": "Das ist in den nächsten zwei Wochen geplant.",
+    "info": "Tippen Sie an, was Sie sehen möchten.",
+    "list": "Ich kann Ihnen das vorlesen."
   },
   "settings": {
     "title": "Aufteilung",
@@ -240,5 +244,34 @@
       "routine": "Mein Tagesablauf"
     },
     "back": "Notizen"
+  },
+  "tomorrow": "Morgen",
+  "range": "Max. {{high}}°, min. {{low}}°",
+  "wear": {
+    "veryCold": "Sehr kalt: warmer Mantel, Mütze und Handschuhe.",
+    "cold": "Kalt: Ziehen Sie einen warmen Mantel an.",
+    "cool": "Kühl: Nehmen Sie eine Jacke mit.",
+    "mild": "Mild: Ein Pullover genügt.",
+    "warm": "Warm: leichte Kleidung.",
+    "hot": "Heute ist es sehr warm: leichte Kleidung, bleiben Sie im Kühlen.",
+    "umbrella": "Nehmen Sie einen Schirm mit.",
+    "slippery": "Es kann glatt sein."
+  },
+  "coming": {
+    "title": "Demnächst",
+    "none": "Noch nichts geplant.",
+    "with": "mit {{names}}"
+  },
+  "info": {
+    "title": "Meine Angaben",
+    "me": "Über mich",
+    "back": "Zurück",
+    "read": "Vorlesen",
+    "changed": "Geändert von {{name}}, {{date}}",
+    "name": "Mein Name",
+    "address": "Meine Adresse",
+    "phone": "Mein Telefon",
+    "doctor": "Meine Arztpraxis",
+    "pharmacy": "Meine Apotheke"
   }
 }

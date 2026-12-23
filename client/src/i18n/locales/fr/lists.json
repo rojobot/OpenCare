@@ -1,0 +1,23 @@
+{
+  "title": "Listes d'information",
+  "intro": "Écrites par la famille, lues sur la tablette de la personne sous Notes, Mes informations. Toute personne devant la tablette peut les lire : n'y mettez ni code ni mot de passe.",
+  "new": "Nouvelle liste",
+  "edit": "Modifier la liste",
+  "empty": "Aucune liste. Essayez « Jours de collecte » ou « Utiliser le four ».",
+  "name": "Nom de la liste",
+  "namePlaceholder": "Ex : Jours de collecte",
+  "show": "L'afficher sur la tablette de la personne",
+  "line": "Ligne {{number}}",
+  "text": "Texte",
+  "detail": "Précisions (facultatif)",
+  "date": "Date (facultatif)",
+  "up": "Monter",
+  "down": "Descendre",
+  "removeLine": "Retirer cette ligne",
+  "addLine": "Ajouter une ligne",
+  "needsText": "Chaque ligne a besoin d'un texte. Ajoutez-en un ou retirez la ligne.",
+  "changed": "Modifié par {{name}}, {{date}}",
+  "onTablet": "Sur la tablette",
+  "notOnTablet": "Pas sur la tablette",
+  "confirmDelete": "Supprimer la liste « {{title}} » ? C'est définitif."
+}

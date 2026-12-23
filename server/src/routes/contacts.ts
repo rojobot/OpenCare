@@ -7,6 +7,7 @@ import { editAction, logChange } from '../lib/changeLog';
 import { getPublicSettings } from '../lib/circleSettings';
 import { sameContactPerson } from '../lib/normalize';
 import type { CircleRole } from '../lib/roles';
+import { cleanPhoto } from '../lib/tabletMessages';
 
 const router = Router();
 
@@ -16,6 +17,22 @@ const CONTACT_CATEGORIES = ['doctor', 'nurse', 'aide', 'physio', 'pharmacy', 'fa
 
 // Optional free-text fields: trimmed, empty strings stored as NULL
 const OPTIONAL_TEXT_FIELDS = ['organization', 'phone', 'phone2', 'email', 'address', 'notes'] as const;
+
+/** The photo and place on the resident's tablet. null when one of them is not acceptable; a missing one is left alone. */
+const tabletFields = (body: Record<string, unknown>): Record<string, unknown> | null => {
+    const out: Record<string, unknown> = {};
+    if ('photo' in body) {
+        const photo = cleanPhoto(body.photo);
+        if (photo === undefined) return null;
+        out.photo = photo;
+    }
+    if ('tablet_place' in body) {
+        const place = body.tablet_place;
+        if (place !== null && !(Number.isInteger(place) && (place as number) >= 0 && (place as number) <= 6)) return null;
+        out.tablet_place = place;
+    }
+    return out;
+};
 
 const cleanOptionalText = (value: unknown): string | null =>
     typeof value === 'string' && value.trim() ? value.trim() : null;
@@ -47,11 +64,11 @@ router.get('/', async (req: CircleRequest, res: Response) => {
         // One query, so contacts and members come in the database's own name order.
         const result = await query(
             `SELECT id, circle_id, name, category, organization, phone, phone2, email, address,
-                    has_key, notes, created_at, updated_at, NULL::varchar AS member_role
+                    has_key, notes, photo, tablet_place, created_at, updated_at, NULL::varchar AS member_role
              FROM contacts WHERE circle_id = $1
              UNION ALL
              SELECT m.id, m.circle_id, u.name, 'other', NULL, CASE WHEN u.share_phone THEN u.phone END, NULL, u.email, NULL,
-                    FALSE, NULL, m.created_at, NULL, m.role
+                    FALSE, NULL, u.avatar_url, NULL, m.created_at, NULL, m.role
              FROM circle_members m JOIN users u ON u.id = m.user_id
              WHERE m.circle_id = $1
              ORDER BY name ASC`,
@@ -83,9 +100,12 @@ router.post('/', requireContentWriter, async (req: CircleRequest, res: Response)
             return res.status(400).json({ success: false, error: 'Invalid category' });
         }
 
+        const tablet = tabletFields(req.body);
+        if (!tablet) return res.status(400).json({ success: false, error: 'Invalid photo or place' });
+
         const result = await query(
-            `INSERT INTO contacts (circle_id, name, category, organization, phone, phone2, email, address, has_key, notes)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+            `INSERT INTO contacts (circle_id, name, category, organization, phone, phone2, email, address, has_key, notes, photo, tablet_place)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
             [
                 req.circleId,
                 cleanName,
@@ -97,6 +117,8 @@ router.post('/', requireContentWriter, async (req: CircleRequest, res: Response)
                 cleanOptionalText(req.body.address),
                 has_key === true,
                 cleanOptionalText(req.body.notes),
+                tablet.photo ?? null,
+                tablet.tablet_place ?? null,
             ]
         );
 
@@ -149,6 +171,13 @@ router.put('/:id', requireContentWriter, async (req: CircleRequest, res: Respons
             }
         }
 
+        const tablet = tabletFields(req.body);
+        if (!tablet) return res.status(400).json({ success: false, error: 'Invalid photo or place' });
+        for (const [field, value] of Object.entries(tablet)) {
+            fields.push(`${field} = $${idx++}`);
+            values.push(value);
+        }
+
         if (fields.length === 0) {
             return res.status(400).json({ success: false, error: 'No changes provided' });
         }
@@ -160,7 +189,7 @@ router.put('/:id', requireContentWriter, async (req: CircleRequest, res: Respons
         );
 
         await broadcastToCircle(req.circleId!, { type: 'update', entity: 'contacts', action: 'updated' });
-        const action = editAction(existing.rows[0], result.rows[0], ['name', 'category', 'has_key', ...OPTIONAL_TEXT_FIELDS]);
+        const action = editAction(existing.rows[0], result.rows[0], ['name', 'category', 'has_key', 'photo', 'tablet_place', ...OPTIONAL_TEXT_FIELDS]);
         if (action) await logChange(req.circleId!, req.userId, { source: 'contacts', action, title: result.rows[0].name });
         res.json({ success: true, data: result.rows[0] });
     } catch (error) {

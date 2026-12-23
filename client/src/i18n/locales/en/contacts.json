@@ -52,5 +52,15 @@
     "badge": "Circle member",
     "note": "OpenCare user: their details come from their account and cannot be edited or deleted here.",
     "link": "See the circle's members"
+  },
+  "tablet": {
+    "title": "On the resident's tablet",
+    "addPhoto": "Add a photo",
+    "changePhoto": "Change the photo",
+    "removePhoto": "Remove",
+    "place": "Place {{number}} on the People page",
+    "others": "With the others",
+    "hidden": "Not shown on the tablet",
+    "hint": "Somebody who isn't shown is left out of the People page and Rex won't suggest calling them."
   }
 }

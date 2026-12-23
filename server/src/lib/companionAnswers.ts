@@ -13,7 +13,7 @@
 export type CompanionLang = 'fr' | 'en' | 'es' | 'de' | 'de-CH';
 const textLang = (lang: CompanionLang) => lang === 'de-CH' ? 'de' : lang;
 
-export type CompanionIntent = 'help' | 'scam' | 'privacy' | 'medications' | 'visitors' | 'appointments' | 'datetime' | 'contacts' | 'weather';
+export type CompanionIntent = 'help' | 'scam' | 'privacy' | 'medications' | 'tomorrow' | 'visitors' | 'appointments' | 'datetime' | 'contacts' | 'weather';
 
 export interface FactsIntake {
     medication_name: string;
@@ -45,6 +45,7 @@ export interface CompanionFactsInput {
     recipientFirstName: string;
     medications: { due_now: FactsIntake[]; done: FactsIntake[]; next_due_at: string | null };
     events_today: FactsEvent[];
+    events_tomorrow?: FactsEvent[];
     visits_today: FactsVisit[];
     contacts_key: FactsContact[];
     heatwave: { active: boolean; level?: string } | null;
@@ -76,11 +77,17 @@ const PATTERNS: Array<[CompanionIntent, RegExp]> = [
 
 const DISTRESS = /\b(j ai mal|ca fait mal|douleurs?|je suis tombee?|chute|j ai peur|angoissee?|je pleure|je saigne|vertiges?|malaise|etouffe|respire mal|je me sens mal|pas bien|tres seule?|mourir|it hurts|i m hurt|in pain|i fell|fallen|i m scared|afraid|bleeding|dizzy|faint|can t breathe|i feel sick|not well|want to die|so lonely|me duele|duele|dolor(es)?|me he caido|me cai|caida|tengo miedo|angustiad[oa]|estoy llorando|sangro|estoy sangrando|mareo|maread[oa]|desmayo|me ahogo|no puedo respirar|me siento mal|no estoy bien|muy sol[oa]|morir|me quiero morir|ich habe schmerzen|mir ist schwindelig|ich bin gesturzt|ich bin gefallen|ich bekomme keine luft|mir geht es schlecht|ich blute|ich habe angst)\b/;
 
+// "Mañana" and "morgen" also mean the morning: "por la mañana", "heute Morgen".
+const TOMORROW = /\b(tomorrow|demain|(?<!\b(?:la|esta|de|una|buena) )manana|(?<!\b(?:guten|heute|am|jeden|diesen|gestern) )morgen)\b/;
+const ASKS = /\b(what|who|when|do i|have i|is there|anything|am i|qu est|que|quoi|qui|quand|quel|ai(-| )je|est(-| )ce|quien|cuando|hay|tengo|was|wer|wann|habe ich|gibt es)\b/;
+
 export function detectIntent(text: string): CompanionIntent | null {
     const norm = normalizeText(text);
     if (!norm) return null;
-    for (const [intent, re] of PATTERNS) if (re.test(norm)) return intent;
-    return null;
+    const found = PATTERNS.find(([, re]) => re.test(norm))?.[0] ?? null;
+    // Today's list would be the wrong answer to "Who is coming tomorrow?".
+    if ((found === null || found === 'visitors' || found === 'appointments') && TOMORROW.test(norm) && (found || ASKS.test(norm))) return 'tomorrow';
+    return found;
 }
 
 /** Signal de detresse par mots-cles : oriente vers l'IA (qui sait escalader) ou ajoute le rappel du bouton rouge. */
@@ -249,6 +256,16 @@ function answerAppointments(f: CompanionFactsInput, lang: CompanionLang): string
     });
 }
 
+/** Calendar titles that are not something to go to (client/src/lib/dayBook, readTitle). */
+const NOT_A_PLAN = /^\s*(note|message|msg|dinner|souper|d[iî]ner)\s*[:\-–—]/i;
+
+function answerTomorrow(f: CompanionFactsInput, lang: CompanionLang): string {
+    const items = (f.events_tomorrow ?? []).filter((ev) => !NOT_A_PLAN.test(ev.title))
+        .map((ev) => `${ev.title} ${atTime(ev.start_time, lang)}${ev.location ? `, ${ev.location}` : ''}`);
+    if (items.length === 0) return pick(lang, { fr: 'Rien de prévu demain.', en: 'Nothing is planned for tomorrow.', es: 'No hay nada previsto para mañana.', de: 'Für morgen ist nichts geplant.' });
+    return pick(lang, { fr: `Demain : ${items.join(' ; ')}.`, en: `Tomorrow: ${items.join('; ')}.`, es: `Mañana: ${items.join('; ')}.`, de: `Morgen: ${items.join('; ')}.` });
+}
+
 function answerDatetime(now: Date, lang: CompanionLang): string {
     const iso = now.toISOString();
     return pick(lang, {
@@ -354,10 +371,10 @@ export function distressHint(lang: CompanionLang): string {
 /** Ce que le compagnon sait faire sans IA (repli quand aucune intention n'est reconnue). */
 export function capabilitiesReply(lang: CompanionLang): string {
     return pick(lang, {
-        fr: "Je peux te dire ce que tu dois prendre, qui vient aujourd'hui, tes rendez-vous, la date et qui appeler. Pose-moi une de ces questions.",
-        en: 'I can tell you what to take, who is coming today, your appointments, the date and who to call. Ask me one of those.',
-        es: 'Puedo decirte qué tienes que tomar, quién viene hoy, tus citas, la fecha y a quién llamar. Hazme una de esas preguntas.',
-        de: "Ich kann Ihnen sagen, welche Medikamente fällig sind, wer heute kommt, welche Termine Sie haben, welches Datum heute ist und wen Sie anrufen können.",
+        fr: "Je peux te dire ce que tu dois prendre, qui vient aujourd'hui ou demain, tes rendez-vous, la date et qui appeler. Pose-moi une de ces questions.",
+        en: 'I can tell you what to take, who is coming today or tomorrow, your appointments, the date and who to call. Ask me one of those.',
+        es: 'Puedo decirte qué tienes que tomar, quién viene hoy o mañana, tus citas, la fecha y a quién llamar. Hazme una de esas preguntas.',
+        de: "Ich kann Ihnen sagen, welche Medikamente fällig sind, wer heute oder morgen kommt, welche Termine Sie haben, welches Datum heute ist und wen Sie anrufen können.",
     });
 }
 
@@ -367,6 +384,7 @@ export function answerIntent(intent: CompanionIntent, facts: CompanionFactsInput
         case 'scam': return answerScam(lang);
         case 'privacy': return answerPrivacy(facts, lang);
         case 'medications': return answerMedications(facts, lang);
+        case 'tomorrow': return answerTomorrow(facts, lang);
         case 'visitors': return answerVisitors(facts, lang);
         case 'appointments': return answerAppointments(facts, lang);
         case 'datetime': return answerDatetime(now, lang);
@@ -383,6 +401,7 @@ export function buildTodayFacts(facts: CompanionFactsInput, lang: CompanionLang,
     const done = facts.medications.done.map((i) => i.medication_name);
     const planned = facts.events_today.filter((ev) => ev.category !== 'medical').map((ev) => `${eventWho(ev, lang)} ${atTime(ev.start_time, lang)}`);
     const medical = facts.events_today.filter((ev) => ev.category === 'medical').map((ev) => `${ev.title} ${atTime(ev.start_time, lang)}${ev.location ? `, ${ev.location}` : ''}`);
+    const tomorrow = (facts.events_tomorrow ?? []).filter((ev) => !NOT_A_PLAN.test(ev.title)).map((ev) => `${ev.title} ${atTime(ev.start_time, lang)}`);
     const visits = facts.visits_today.map((v) => v.checked_out_at
         ? `${visitLabel(v, lang)} ${atTime(v.checked_in_at, lang)}`
         : `${visitLabel(v, lang)} ${L('là depuis', 'here since', 'aquí desde', "hier seit")} ${fmtTime(v.checked_in_at, lang)}`);
@@ -399,6 +418,7 @@ export function buildTodayFacts(facts: CompanionFactsInput, lang: CompanionLang,
         `- ${L("Visites prévues aujourd'hui", 'Visits planned today', 'Visitas previstas hoy', "Heute geplante Besuche")} : ${planned.length ? planned.join(' ; ') : none}`,
         `- ${L('Visiteurs passés ou présents', 'Visitors who came or are here', 'Visitantes que han venido o están aquí', "Erfasste Besuche")} : ${visits.length ? visits.join(' ; ') : none}`,
         `- ${L('Rendez-vous médicaux', 'Medical appointments', 'Citas médicas', "Medizinische Termine")} : ${medical.length ? medical.join(' ; ') : none}`,
+        `- ${L('Demain', 'Tomorrow', 'Mañana', 'Morgen')} : ${tomorrow.length ? tomorrow.join(' ; ') : none}`,
         `- ${L('Personnes à appeler', 'People to call', 'Personas a las que llamar', "Ansprechpersonen")} : ${contacts.length ? contacts.join(' ; ') : none}`,
         `- ${L('Canicule en cours', 'Heatwave in progress', 'Ola de calor en curso', "Aktive Hitzewarnung")} : ${facts.heatwave?.active ? L('oui', 'yes', 'sí', "Ja.") : L('non', 'no', 'no', "Nein.")}`,
     ].join('\n');

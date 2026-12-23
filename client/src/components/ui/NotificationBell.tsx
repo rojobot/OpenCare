@@ -18,7 +18,7 @@ function notificationRoute(n: AppNotification): string {
     if (t === 'doctor_visit' || t === 'visit_changed') return n.related_id ? `/doctor-visits?visit=${n.related_id}` : '/doctor-visits';
     if (t === 'refill') return '/medications';
     if (t === 'tablet_reply') return '/messages';
-    if (t === 'new_device') return '/around';
+    if (t === 'new_device' || t === 'tablet_offline') return '/around';
     if (t === 'vital_out_of_range') return '/health';
     if (t === 'password_reset') return '/circle';
     if (t === 'password_changed') return '/settings';

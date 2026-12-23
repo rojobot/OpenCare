@@ -1,0 +1,23 @@
+{
+  "title": "Informationslisten",
+  "intro": "Von der Familie geschrieben, auf dem Tablet der Person unter Notizen, Meine Angaben zu lesen. Wer vor dem Tablet steht, kann sie lesen: bitte keine Codes oder Passwörter eintragen.",
+  "new": "Neue Liste",
+  "edit": "Liste bearbeiten",
+  "empty": "Noch keine Listen. Zum Beispiel «Müllabfuhr» oder «So geht der Backofen».",
+  "name": "Name der Liste",
+  "namePlaceholder": "z. B. Müllabfuhr",
+  "show": "Auf dem Tablet der Person zeigen",
+  "line": "Zeile {{number}}",
+  "text": "Text",
+  "detail": "Genaueres (freiwillig)",
+  "date": "Datum (freiwillig)",
+  "up": "Nach oben",
+  "down": "Nach unten",
+  "removeLine": "Zeile entfernen",
+  "addLine": "Zeile hinzufügen",
+  "needsText": "Jede Zeile braucht einen Text. Tragen Sie einen ein oder entfernen Sie die Zeile.",
+  "changed": "Geändert von {{name}}, {{date}}",
+  "onTablet": "Auf dem Tablet",
+  "notOnTablet": "Nicht auf dem Tablet",
+  "confirmDelete": "Liste «{{title}}» löschen? Das lässt sich nicht rückgängig machen."
+}

@@ -496,6 +496,23 @@ export const runMigrations = async () => {
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );`,
         `CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id);`,
+        // Information lists, photos and order of people on the tablet, and a tablet out of reach.
+        `CREATE TABLE IF NOT EXISTS info_lists (
+            id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+            circle_id UUID NOT NULL REFERENCES care_circles(id) ON DELETE CASCADE,
+            title VARCHAR(60) NOT NULL,
+            on_tablet BOOLEAN NOT NULL DEFAULT TRUE,
+            items JSONB NOT NULL DEFAULT '[]',
+            version INTEGER NOT NULL DEFAULT 1,
+            updated_by_name VARCHAR(100),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );`,
+        `CREATE INDEX IF NOT EXISTS idx_info_lists_circle ON info_lists(circle_id);`,
+        `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS photo TEXT;`,
+        `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS tablet_place SMALLINT CHECK (tablet_place BETWEEN 0 AND 6);`,
+        `ALTER TABLE day_watch ADD COLUMN IF NOT EXISTS tablet_alerts BOOLEAN NOT NULL DEFAULT FALSE;`,
+        `ALTER TABLE kiosk_devices ADD COLUMN IF NOT EXISTS offline_alerted_at TIMESTAMP;`,
         // Sign-in with Google, Apple or Microsoft: which outside identity opens which account.
         `CREATE TABLE IF NOT EXISTS user_identities (
             id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

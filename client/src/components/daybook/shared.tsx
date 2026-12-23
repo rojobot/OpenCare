@@ -5,7 +5,7 @@ import { ChevronRight, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain,
 import { formatClock, intlLocale } from '../../i18n/format';
 import { pageOf, partOfDay, type DayBookData, type DayItem } from '../../lib/dayBook';
 
-export interface BookWeather { temp: number; code: number; isDay: boolean }
+export interface BookWeather { temp: number; code: number; isDay: boolean; high: number; low: number; feelsLikeC: number; dayCode: number }
 
 /** What every page gets. */
 export interface PageProps {
@@ -27,6 +27,14 @@ export const weekday = (date: Date): string => {
 };
 export const dayMonth = (date: Date): string => new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'long' }).format(date);
 export const sameDay = (a: Date, b: Date): boolean => a.toDateString() === b.toDateString();
+/** "Today", "Tomorrow", "Friday", then "Friday, 8 January" once a weekday alone could mean two days. */
+export function dayName(t: TFunction, date: Date, now: Date): string {
+    const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((midnight(date) - midnight(now)) / 86_400_000);
+    if (days === 0) return t('daybook:today');
+    if (days === 1) return t('daybook:tomorrow');
+    return days < 7 ? weekday(date) : `${weekday(date)}, ${dayMonth(date)}`;
+}
 /** A strength never breaks across lines: "2.5 mg" stays in one piece. */
 export const medicineName = (name: string, dosage: string | null): string => [name, dosage?.replace(/\s+/g, '\u00a0')].filter(Boolean).join(' ');
 export const itemName = (t: TFunction, item: DayItem): string => item.title ?? t(`daybook:pills.${item.period}`);
@@ -78,10 +86,10 @@ export function useUpright(): boolean {
 }
 
 /** Pages instead of scrolling. Returns what fits and the button for the rest. */
-export function usePages<T>(items: T[], size: number): { shown: T[]; more: React.ReactElement | null } {
+export function usePages<T>(items: T[], size: number, each?: number): { shown: T[]; more: React.ReactElement | null } {
     const { t } = useTranslation('daybook');
     const [at, setAt] = useState(0);
-    const { shown, pages, page } = pageOf(items, size, at);
+    const { shown, pages, page } = pageOf(items, size, at, each);
     return {
         shown,
         more: pages > 1 ? (

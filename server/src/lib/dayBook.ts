@@ -1,6 +1,8 @@
 import { query } from '../db';
 import { openCheckin } from './dayWatch';
 import { visitForTablet } from './doctorVisits';
+import { listsForTablet } from './infoLists';
+import { sameContactPerson } from './normalize';
 import { messagesForTablet } from './tabletMessages';
 import { expandEventOccurrences, toLocalISO } from '../routes/events';
 
@@ -16,6 +18,8 @@ import { expandEventOccurrences, toLocalISO } from '../routes/events';
 export const ROUTINE_CATEGORY = 'routine';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const UPCOMING_DAYS = 14;
+const UPCOMING_SHOWN = 20;
+const MAX_PEOPLE = 24;
 
 /** "HH:MM", null to clear it, undefined when it is not a time. */
 export function parseTimeOfDay(value: unknown): string | null | undefined {
@@ -109,6 +113,31 @@ export function daysOfStock(stock: unknown, schedules: { quantity: unknown; days
 export const splitAllergies = (text: string | null | undefined): string[] =>
     (text ?? '').split(/[,;\n]+/).map((part) => part.trim()).filter(Boolean);
 
+interface MemberRow { id: string; name: string; email: string | null; avatar_url: string | null; phone: string | null }
+interface ContactRow { id: string; name: string; email: string | null; category: string; phone: string | null; organization: string | null; photo: string | null; tablet_place: number | null }
+export interface TabletPerson { id: string; name: string; category: string; phone: string | null; organization: string | null; avatar_url: string | null; first: boolean }
+
+/**
+ * Everyone on the People page, once each. The family's address book decides: its entry
+ * replaces the account of the same person, gives the order, and can keep somebody off.
+ */
+export function peopleForTablet(members: MemberRow[], contacts: ContactRow[]): TabletPerson[] {
+    const accounts = members.filter((m) => !contacts.some((c) => sameContactPerson(c, m)))
+        .map((m) => ({ id: m.id, name: m.name, category: 'family', phone: m.phone, organization: null as string | null, avatar_url: m.avatar_url, place: null as number | null }));
+    const known = contacts.filter((c) => c.tablet_place !== 0).map((c) => {
+        const account = members.find((m) => sameContactPerson(c, m));
+        return {
+            id: c.id, name: c.name, category: c.category, phone: c.phone || account?.phone || null, organization: c.organization,
+            avatar_url: c.photo ?? account?.avatar_url ?? null, place: c.tablet_place,
+        };
+    }).filter((c) => c.phone || c.avatar_url || c.place !== null);
+    // A stable sort: the rest stay as they came, the ones with a number first.
+    return [...accounts, ...known]
+        .sort((a, b) => (a.place ?? 9) - (b.place ?? 9) || Number(!a.phone) - Number(!b.phone))
+        .slice(0, MAX_PEOPLE)
+        .map(({ place, ...person }) => ({ ...person, first: place !== null }));
+}
+
 export async function loadDayBook(circleId: string, now: Date = new Date()) {
     // Yesterday's ticks on repeating items are cleared, so family see today's state too.
     await query(
@@ -119,7 +148,7 @@ export async function loadDayBook(circleId: string, now: Date = new Date()) {
     );
     const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const to = new Date(from.getTime() + UPCOMING_DAYS * DAY_MS);
-    const [visit, checkin, family, routine, events, recipient, medicines, vitals, notes, shopping, members, contacts] = await Promise.all([
+    const [visit, checkin, family, routine, events, recipient, medicines, vitals, notes, shopping, members, contacts, lists] = await Promise.all([
         visitForTablet(circleId),
         openCheckin(circleId),
         messagesForTablet(circleId),
@@ -128,7 +157,7 @@ export async function loadDayBook(circleId: string, now: Date = new Date()) {
             `SELECT * FROM events WHERE circle_id = $1 AND start_time <= $3 AND (rrule IS NOT NULL OR start_time >= $2) ORDER BY start_time`,
             [circleId, toLocalISO(from), toLocalISO(to)]
         ),
-        query('SELECT allergies FROM care_recipients WHERE circle_id = $1', [circleId]),
+        query('SELECT first_name, last_name, address, phone, allergies FROM care_recipients WHERE circle_id = $1', [circleId]),
         query(
             `SELECT m.id, m.name, m.dosage, m.form, m.instructions, m.with_food, m.prn, m.stock_quantity, m.stock_alert_threshold, m.updated_at,
                     COALESCE(json_agg(json_build_object('time', to_char(s.time_of_day, 'HH24:MI'), 'quantity', s.quantity, 'unit', s.unit, 'days_of_week', s.days_of_week)
@@ -156,27 +185,33 @@ export async function loadDayBook(circleId: string, now: Date = new Date()) {
         ),
         // A family phone number shows only when that person chose to share it.
         query(
-            `SELECT m.id, u.name, u.avatar_url, CASE WHEN u.share_phone THEN u.phone END AS phone
+            `SELECT m.id, m.role, u.name, u.email, u.avatar_url, CASE WHEN u.share_phone THEN u.phone END AS phone
              FROM circle_members m JOIN users u ON u.id = m.user_id
-             WHERE m.circle_id = $1 AND m.role IN ('admin', 'family') ORDER BY u.name`,
+             WHERE m.circle_id = $1 ORDER BY u.name`,
             [circleId]
         ),
         query(
-            `SELECT id, name, category, phone, organization FROM contacts WHERE circle_id = $1 AND phone IS NOT NULL AND phone <> ''
-             ORDER BY CASE category WHEN 'family' THEN 0 WHEN 'neighbor' THEN 1 WHEN 'aide' THEN 2 WHEN 'nurse' THEN 3 WHEN 'doctor' THEN 4 ELSE 5 END, name LIMIT 20`,
+            `SELECT id, name, email, category, phone, organization, photo, tablet_place FROM contacts WHERE circle_id = $1
+             ORDER BY CASE category WHEN 'family' THEN 0 WHEN 'neighbor' THEN 1 WHEN 'aide' THEN 2 WHEN 'nurse' THEN 3 WHEN 'doctor' THEN 4 ELSE 5 END, name`,
             [circleId]
         ),
+        listsForTablet(circleId),
     ]);
 
+    const nameOf = new Map((members.rows as MemberRow[]).map((m) => [m.id, m.name]));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const upcoming = (events.rows as any[]).flatMap((event) =>
         expandEventOccurrences(event, from, to).map((occ) => ({
             id: event.id as string, title: event.title as string, category: event.category as string,
             location: (event.location as string | null) ?? null, start_time: toLocalISO(occ.start),
+            members: (Array.isArray(event.member_ids) ? event.member_ids as string[] : []).flatMap((id) => (nameOf.has(id) ? [{ name: nameOf.get(id)! }] : [])),
         }))
-    ).sort((a, b) => a.start_time.localeCompare(b.start_time)).slice(0, 10);
+    ).sort((a, b) => a.start_time.localeCompare(b.start_time)).slice(0, UPCOMING_SHOWN);
+    const person = recipient.rows[0] as { first_name: string | null; last_name: string | null; address: string | null; phone: string | null } | undefined;
 
     return {
+        me: { name: [person?.first_name, person?.last_name].filter(Boolean).join(' '), address: person?.address ?? null, phone: person?.phone ?? null },
+        lists,
         visit,
         checkin,
         ...family,
@@ -190,9 +225,9 @@ export async function loadDayBook(circleId: string, now: Date = new Date()) {
         vitals: vitals.rows,
         notes: notes.rows,
         shopping: shopping.rows,
-        people: [
-            ...members.rows.map((m) => ({ ...m, category: 'family', organization: null })),
-            ...contacts.rows.map((c) => ({ ...c, avatar_url: null })),
-        ],
+        people: peopleForTablet(
+            (members.rows as (MemberRow & { role: string })[]).filter((m) => m.role === 'admin' || m.role === 'family'),
+            contacts.rows as ContactRow[]
+        ),
     };
 }

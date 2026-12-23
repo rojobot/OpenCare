@@ -9,10 +9,11 @@ import { createNotification } from './notifications';
 import { formatClockIn } from './clock';
 
 /**
- * Two quiet watches over the resident's day, both off until an administrator turns them on:
+ * Three quiet watches over the resident's day, all off until an administrator turns them on:
  *  - a routine item with a time that is still not ticked tells the family, once a day;
  *  - a morning with no touch and no tick asks "Are you all right?" on the tablet, and
- *    tells the family when nobody answers.
+ *    tells the family when nobody answers;
+ *  - a tablet the server has not heard from tells the family, and again when it is back.
  * Doses have their own rules (lib/escalation).
  */
 export interface WatchSettings {
@@ -21,6 +22,7 @@ export interface WatchSettings {
     checkin: boolean;
     checkin_time: string;
     answer_minutes: number;
+    tablet_alerts: boolean;
     email: boolean;
     member_ids: string[];
     away_from: string | null;
@@ -28,7 +30,7 @@ export interface WatchSettings {
 }
 export const DEFAULT_WATCH: WatchSettings = {
     routine_alerts: false, routine_minutes: 60, checkin: false, checkin_time: '10:00', answer_minutes: 15,
-    email: false, member_ids: [], away_from: null, away_to: null,
+    tablet_alerts: false, email: false, member_ids: [], away_from: null, away_to: null,
 };
 /** The morning starts at five: somebody up at one in the night is not "up and about" today. */
 const DAY_STARTS_HOUR = 5;
@@ -42,7 +44,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** Keeps the known, valid settings. null when one of them is wrong: nothing is saved halfway. */
 export function cleanWatch(body: Record<string, unknown>): Partial<WatchSettings> | null {
     const patch: Partial<WatchSettings> = {};
-    for (const key of ['routine_alerts', 'checkin', 'email'] as const) {
+    for (const key of ['routine_alerts', 'checkin', 'tablet_alerts', 'email'] as const) {
         if (key in body) { if (typeof body[key] !== 'boolean') return null; patch[key] = body[key]; }
     }
     for (const key of ['routine_minutes', 'answer_minutes'] as const) {
@@ -78,7 +80,7 @@ export const missedAt = (time: string, minutes: number): number =>
 
 export async function loadWatch(circleId: string): Promise<WatchSettings> {
     const { rows } = await query(
-        `SELECT routine_alerts, routine_minutes, checkin, to_char(checkin_time, 'HH24:MI') AS checkin_time, answer_minutes, email, member_ids, away_from, away_to
+        `SELECT routine_alerts, routine_minutes, checkin, to_char(checkin_time, 'HH24:MI') AS checkin_time, answer_minutes, tablet_alerts, email, member_ids, away_from, away_to
          FROM day_watch WHERE circle_id = $1`, [circleId]
     );
     return { ...DEFAULT_WATCH, ...(rows[0] as Partial<WatchSettings> | undefined) };
@@ -87,13 +89,13 @@ export async function loadWatch(circleId: string): Promise<WatchSettings> {
 export async function saveWatch(circleId: string, patch: Partial<WatchSettings>): Promise<WatchSettings> {
     const next = { ...(await loadWatch(circleId)), ...patch };
     await query(
-        `INSERT INTO day_watch (circle_id, routine_alerts, routine_minutes, checkin, checkin_time, answer_minutes, email, member_ids, away_from, away_to)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10)
+        `INSERT INTO day_watch (circle_id, routine_alerts, routine_minutes, checkin, checkin_time, answer_minutes, email, member_ids, away_from, away_to, tablet_alerts)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11)
          ON CONFLICT (circle_id) DO UPDATE SET routine_alerts = EXCLUDED.routine_alerts, routine_minutes = EXCLUDED.routine_minutes,
              checkin = EXCLUDED.checkin, checkin_time = EXCLUDED.checkin_time, answer_minutes = EXCLUDED.answer_minutes, email = EXCLUDED.email,
-             member_ids = EXCLUDED.member_ids, away_from = EXCLUDED.away_from, away_to = EXCLUDED.away_to, updated_at = CURRENT_TIMESTAMP`,
+             member_ids = EXCLUDED.member_ids, away_from = EXCLUDED.away_from, away_to = EXCLUDED.away_to, tablet_alerts = EXCLUDED.tablet_alerts, updated_at = CURRENT_TIMESTAMP`,
         [circleId, next.routine_alerts, next.routine_minutes, next.checkin, next.checkin_time, next.answer_minutes, next.email,
-            JSON.stringify(next.member_ids), next.away_from, next.away_to]
+            JSON.stringify(next.member_ids), next.away_from, next.away_to, next.tablet_alerts]
     );
     return next;
 }
@@ -180,6 +182,47 @@ async function watchMorning(row: WatchRow, now: Date): Promise<void> {
     }));
 }
 
+const OUT_OF_REACH_MINUTES = 30;
+/** Just started, the server has heard from nobody yet: that is not the tablets' fault. */
+const SETTLE_SECONDS = 10 * 60;
+
+/** The tablet's own quiet hours, as on its screen (client/src/lib/dayBook, isQuiet). Nobody is woken about a tablet. */
+export function inQuietHours(now: Date, settings: { quietStart?: unknown; quietEnd?: unknown } | null): boolean {
+    const minutes = (value: unknown, usual: string): number => {
+        const time = typeof value === 'string' && TIME_RE.test(value) ? value : usual;
+        return Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+    };
+    const from = minutes(settings?.quietStart, '21:00'), to = minutes(settings?.quietEnd, '07:00');
+    const at = now.getHours() * 60 + now.getMinutes();
+    return from <= to ? at >= from && at < to : at >= from || at < to;
+}
+
+async function watchTablets(row: WatchRow, now: Date, uptime: number): Promise<void> {
+    if (uptime < SETTLE_SECONDS) return;
+    const { rows } = await query(
+        `SELECT id, name, settings, offline_alerted_at IS NOT NULL AS told,
+                last_seen_at < CURRENT_TIMESTAMP::timestamp - make_interval(mins => $2) AS away
+         FROM kiosk_devices WHERE circle_id = $1 AND kind = 'kiosk' AND revoked_at IS NULL AND last_seen_at IS NOT NULL`,
+        [row.circle_id, OUT_OF_REACH_MINUTES]
+    );
+    for (const tablet of rows as { id: string; name: string; settings: Record<string, unknown> | null; told: boolean; away: boolean }[]) {
+        if (tablet.away === tablet.told || inQuietHours(now, tablet.settings)) continue;
+        await query('UPDATE kiosk_devices SET offline_alerted_at = CASE WHEN $2::boolean THEN CURRENT_TIMESTAMP END WHERE id = $1', [tablet.id, tablet.away]);
+        await tell(row.circle_id, row, 'tablet_offline', '/around', (lang) => (tablet.away ? {
+            title: pick(lang, { fr: `Tablette hors de portée : ${tablet.name}`, en: `Tablet out of reach: ${tablet.name}`, es: `Tableta sin conexión: ${tablet.name}`, de: `Tablet nicht erreichbar: ${tablet.name}` }),
+            message: pick(lang, {
+                fr: "Aucun signe depuis plus de 30 minutes. Vérifiez la prise et le wifi. En attendant, elle ne reçoit rien de nouveau et son bouton d'aide ne vous parvient peut-être pas.",
+                en: 'Nothing heard for more than 30 minutes. Check its plug and the wifi. Until it is back, nothing new reaches it and its help button may not reach you.',
+                es: 'Sin señal desde hace más de 30 minutos. Compruebe el enchufe y el wifi. Mientras tanto no recibe nada nuevo y es posible que su botón de ayuda no le llegue.',
+                de: 'Seit mehr als 30 Minuten kein Zeichen. Bitte Stecker und WLAN prüfen. Bis dahin kommt nichts Neues an, und der Hilfeknopf erreicht Sie vielleicht nicht.',
+            }),
+        } : {
+            title: pick(lang, { fr: `Tablette de retour : ${tablet.name}`, en: `Tablet back: ${tablet.name}`, es: `Tableta de nuevo en línea: ${tablet.name}`, de: `Tablet wieder da: ${tablet.name}` }),
+            message: pick(lang, { fr: 'Elle est de nouveau connectée.', en: 'It is connected again.', es: 'Vuelve a estar conectada.', de: 'Es ist wieder verbunden.' }),
+        }));
+    }
+}
+
 /** Today's question while it waits for an answer. */
 export async function openCheckin(circleId: string): Promise<{ id: string } | null> {
     const { rows } = await query('SELECT id FROM checkins WHERE circle_id = $1 AND day = CURRENT_DATE AND answered_at IS NULL', [circleId]);
@@ -216,11 +259,11 @@ export async function answerCheckin(circleId: string, answer: 'fine' | 'not_good
     return true;
 }
 
-export async function runDayWatch(due: Parameters<typeof watchRoutine>[2], now: Date = new Date()): Promise<void> {
+export async function runDayWatch(due: Parameters<typeof watchRoutine>[2], now: Date = new Date(), uptime: number = process.uptime()): Promise<void> {
     const { rows } = await query(
         `SELECT w.circle_id, w.routine_alerts, w.routine_minutes, w.checkin, to_char(w.checkin_time, 'HH24:MI') AS checkin_time, w.answer_minutes,
-                w.email, w.member_ids, w.away_from, w.away_to, r.first_name
-         FROM day_watch w LEFT JOIN care_recipients r ON r.circle_id = w.circle_id WHERE w.routine_alerts OR w.checkin`
+                w.tablet_alerts, w.email, w.member_ids, w.away_from, w.away_to, r.first_name
+         FROM day_watch w LEFT JOIN care_recipients r ON r.circle_id = w.circle_id WHERE w.routine_alerts OR w.checkin OR w.tablet_alerts`
     );
     const pad = (n: number) => String(n).padStart(2, '0');
     const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -230,6 +273,7 @@ export async function runDayWatch(due: Parameters<typeof watchRoutine>[2], now: 
         try {
             if (row.routine_alerts) await watchRoutine(row, now, due);
             if (row.checkin) await watchMorning(row, now);
+            if (row.tablet_alerts) await watchTablets(row, now, uptime);
         } catch (error) {
             logger.error('day_watch.failed', { circleId: row.circle_id, error: error instanceof Error ? error.message : String(error) });
         }

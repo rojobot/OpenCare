@@ -1,0 +1,23 @@
+{
+  "title": "Information lists",
+  "intro": "Written by the family, read on the resident's tablet under Notes, My information. Anyone at the tablet can read them, so leave out codes and passwords.",
+  "new": "New list",
+  "edit": "Edit list",
+  "empty": "No lists yet. Try \"Bin days\" or \"How to use the oven\".",
+  "name": "Name of the list",
+  "namePlaceholder": "E.g. Bin days",
+  "show": "Show it on the resident's tablet",
+  "line": "Line {{number}}",
+  "text": "Text",
+  "detail": "More detail (optional)",
+  "date": "Date (optional)",
+  "up": "Move up",
+  "down": "Move down",
+  "removeLine": "Remove this line",
+  "addLine": "Add a line",
+  "needsText": "Each line needs a text. Add one, or remove the line.",
+  "changed": "Changed by {{name}}, {{date}}",
+  "onTablet": "On the tablet",
+  "notOnTablet": "Not on the tablet",
+  "confirmDelete": "Delete the list \"{{title}}\"? This cannot be undone."
+}

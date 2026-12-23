@@ -141,6 +141,11 @@
             "created": "Contacto añadido: {{title}}",
             "updated": "Contacto modificado: {{title}}",
             "deleted": "Contacto eliminado: {{title}}"
+        },
+        "lists": {
+            "created": "Lista añadida: {{title}}",
+            "updated": "Lista modificada: {{title}}",
+            "deleted": "Lista eliminada: {{title}}"
         }
     }
 }

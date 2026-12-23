@@ -52,5 +52,15 @@
     "badge": "Membre du cercle",
     "note": "Utilisateur d'OpenCare : ses coordonnées viennent de son compte et ne se modifient ni ne se suppriment ici.",
     "link": "Voir les membres du cercle"
+  },
+  "tablet": {
+    "title": "Sur la tablette de la personne",
+    "addPhoto": "Ajouter une photo",
+    "changePhoto": "Changer la photo",
+    "removePhoto": "Retirer",
+    "place": "Place {{number}} sur la page Proches",
+    "others": "Avec les autres",
+    "hidden": "Pas affiché sur la tablette",
+    "hint": "Un contact non affiché n'apparaît pas sur la page Proches et Rex ne propose pas de l'appeler."
   }
 }

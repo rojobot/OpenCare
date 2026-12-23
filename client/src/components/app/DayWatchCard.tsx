@@ -6,7 +6,7 @@ import { useCircle } from '../../contexts/CircleContext';
 import { Button, Card, CardContent, Input } from '../ui';
 
 interface Watch {
-    routine_alerts: boolean; routine_minutes: number; checkin: boolean; checkin_time: string; answer_minutes: number;
+    routine_alerts: boolean; routine_minutes: number; checkin: boolean; checkin_time: string; answer_minutes: number; tablet_alerts: boolean;
     email: boolean; member_ids: string[]; away_from: string | null; away_to: string | null;
 }
 type Answer = { success: boolean; data?: { settings?: Watch; can_email?: boolean } };
@@ -50,7 +50,7 @@ const DayWatchCard: React.FC = () => {
             setBusy(false);
         }
     };
-    const check = (key: 'routine_alerts' | 'checkin' | 'email', disabled = false) => (
+    const check = (key: 'routine_alerts' | 'checkin' | 'tablet_alerts' | 'email', disabled = false) => (
         <label className="flex items-start gap-3 text-caption text-foreground">
             <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={watch[key]} disabled={disabled} onChange={(e) => change({ [key]: e.target.checked })} />
             <span><b>{t(`daywatch:${key}`)}</b><br /><span className="text-muted-foreground">{t(`daywatch:${key}_hint${key === 'email' && disabled ? '_off' : ''}`)}</span></span>
@@ -79,7 +79,8 @@ const DayWatchCard: React.FC = () => {
                         {minutes('answer_minutes')}
                     </div>
                 )}
-                {(watch.routine_alerts || watch.checkin) && (
+                {check('tablet_alerts')}
+                {(watch.routine_alerts || watch.checkin || watch.tablet_alerts) && (
                     <>
                         <fieldset>
                             <legend className="mb-2 text-caption font-medium text-foreground">{t('daywatch:who')}</legend>

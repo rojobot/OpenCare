@@ -17,7 +17,7 @@ import {
     FolderOpen,
     BookUser,
     Users,
-    HeartHandshake,
+    HeartHandshake, ListChecks,
     Settings,
     Moon,
     Sun,
@@ -81,6 +81,7 @@ const NAV_GROUPS: Array<{ key: string; items: NavItem[] }> = [
     { key: 'information', items: [
         { labelKey: 'items.recipient', href: '/recipient', icon: HeartHandshake },
         { labelKey: 'items.contacts', href: '/contacts', icon: BookUser },
+        { labelKey: 'items.lists', href: '/lists', icon: ListChecks, hideFor: HEALTH_HIDDEN },
         { labelKey: 'items.documents', href: '/documents', icon: FolderOpen, hideFor: HEALTH_HIDDEN },
     ] },
     { key: 'team', items: [

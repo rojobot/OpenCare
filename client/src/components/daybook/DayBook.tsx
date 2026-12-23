@@ -13,6 +13,7 @@ import {
 } from '../../lib/dayBook';
 import { firstName, itemName, medicineName, u, type BookWeather, type PageProps } from './shared';
 import { MessagePhoto, PhotoFrame } from './family';
+import { ComingUpPage } from './MorePages';
 import TodayPage from './TodayPage';
 import { HealthPage, NightPage, NotesPage, PeoplePage, RadioPage } from './OtherPages';
 import './daybook.css';
@@ -62,6 +63,8 @@ type Card = { kind: 'dose' | 'undo' | 'early' | 'missed'; key: string } | { kind
 
 const HERO = { '--hero': `url("${import.meta.env.BASE_URL}kiosk/hero.jpg")` } as React.CSSProperties;
 const BACK_TO_TODAY_MS = 2 * 60_000;
+/** An information list is read slowly. */
+const BACK_FROM_LIST_MS = 5 * 60_000;
 const ASK_AGAIN_MS = 15 * 60_000;
 const FAMILY_TAPS = 5;
 const FAMILY_TAPS_MS = 3_000;
@@ -69,7 +72,7 @@ const ACK_KEY = 'opencare.dayBookAcknowledged';
 const FRAME_AFTER_MS = 5 * 60_000;
 const PENDING_KEY = 'opencare.dayBookPending';
 const ALIVE_EVERY_MS = 30 * 60_000;
-const EMPTY: DayBookData = { checkin: null, visit: null, messages: [], photos: [], routine: [], upcoming: [], allergies: [], medicines: [], vitals: [], notes: [], shopping: [], people: [] };
+const EMPTY: DayBookData = { checkin: null, visit: null, messages: [], photos: [], routine: [], upcoming: [], allergies: [], medicines: [], vitals: [], notes: [], shopping: [], people: [], me: { name: '', address: null, phone: null }, lists: [] };
 
 const loadAcknowledged = (): string[] => {
     try {
@@ -111,8 +114,10 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     const [data, setData] = useState<DayBookData | null>(null);
     const [tab, setTab] = useState<Tab>('today');
     const [shopping, setShopping] = useState(false);
+    const [coming, setComing] = useState(false);
+    const [info, setInfo] = useState<string | null>(null);
     /** Opens a page from its beginning. */
-    const open = (next: Tab) => { setTab(next); setShopping(false); setSaid(null); };
+    const open = useCallback((next: Tab) => { setTab(next); setShopping(false); setComing(false); setInfo(null); setSaid(null); }, []);
     const [card, setCard] = useState<Card | null>(null);
     const [said, setSaid] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -139,6 +144,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     useWebSocketUpdates('notes', () => void load());
     useWebSocketUpdates('vitals', () => void load());
     useWebSocketUpdates('contacts', () => void load());
+    useWebSocketUpdates('info_lists', () => void load());
     useWebSocketUpdates('tablet_messages', () => void load());
     useWebSocketUpdates('presence', () => void load());
     useWebSocketUpdates('medications', () => void load());
@@ -223,14 +229,14 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     // Every page finds its own way back to Today.
     const [touched, setTouched] = useState(0);
     useEffect(() => {
-        if (tab === 'today' || card || message) return;
-        const id = setTimeout(() => { setTab('today'); setShopping(false); setSaid(null); }, BACK_TO_TODAY_MS);
+        if ((tab === 'today' && !coming) || card || message) return;
+        const id = setTimeout(() => open('today'), info && info !== 'menu' ? BACK_FROM_LIST_MS : BACK_TO_TODAY_MS);
         return () => clearTimeout(id);
-    }, [tab, touched, card, message]);
+    }, [tab, coming, info, touched, card, message, open]);
 
     // Photos when nothing needs the resident. A touch, or anything due, ends them.
     const [framed, setFramed] = useState(false);
-    const calm = settings.photoFrame && tab === 'today' && !quiet && !waiting && !card && !message && !letter && !checkin && book.photos.length > 0;
+    const calm = settings.photoFrame && tab === 'today' && !coming && !quiet && !waiting && !card && !message && !letter && !checkin && book.photos.length > 0;
     useEffect(() => {
         setFramed(false);
         if (!calm) return;
@@ -290,6 +296,8 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     const strip = ((): string => {
         if (said) return said;
         if (sleeping) return t('daybook:say.sleep', { time: formatClock(new Date(`2000-01-01T${settings.quietEnd}:00`)), name });
+        if (tab === 'today' && coming) return t('daybook:say.coming');
+        if (tab === 'notes' && info) return t(info === 'menu' ? 'daybook:say.info' : 'daybook:say.list');
         if (tab === 'notes') return t(shopping || book.notes.length === 0 ? 'daybook:say.shopping' : 'daybook:say.notes');
         if (tab !== 'today') return t(`daybook:say.${tab}`);
         const next = nextThing(items, events, now);
@@ -307,7 +315,8 @@ const DayBook: React.FC<DayBookProps> = (props) => {
             <main className="db-page">
                 {data === null && offlineSince === null ? <p className="db-empty">{t('daybook:loading')}</p>
                     : sleeping ? <NightPage {...page} />
-                        : tab === 'today' ? <TodayPage {...page} items={items} events={events} units={props.units} onItem={onItem} />
+                        : tab === 'today' && coming ? <ComingUpPage {...page} events={events} onBack={() => open('today')} />
+                        : tab === 'today' ? <TodayPage {...page} items={items} events={events} units={props.units} onItem={onItem} onComing={() => { setComing(true); setSaid(null); }} />
                             : tab === 'people' ? <PeoplePage {...page} canCall={settings.canCall} onCall={(person) => setCard({ kind: 'call', person })} onVisitor={props.onVisitor} />
                                 : tab === 'health' ? <HealthPage {...page} name={name} units={props.units} onEmergency={props.onEmergency} />
                                     : tab === 'notes' ? (
@@ -315,6 +324,8 @@ const DayBook: React.FC<DayBookProps> = (props) => {
                                             {...page}
                                             shopping={shopping}
                                             onShopping={(next) => { setShopping(next); setSaid(null); }}
+                                            info={info}
+                                            onInfo={(next) => { setInfo(next); setSaid(null); }}
                                             onTick={(item: BookShoppingItem) => void save(() => api.put(`/api/kiosk/day-book/shopping/${item.id}`, { checked: !item.is_checked }))}
                                             onAdd={async (item) => (await save(() => api.post<{ data: { id: string; already: boolean } }>('/api/kiosk/day-book/shopping', { name: item })))?.data ?? null}
                                             onShare={(id, section, hidden) => void save(() => api.put(`/api/kiosk/day-book/visit/${id}`, { section, hidden }))}
@@ -380,7 +391,8 @@ const DayBook: React.FC<DayBookProps> = (props) => {
             )}
 
             {!message && !checkin && card?.kind === 'call' && (
-                <Moment icon={Phone} title={card.person.name} heading={t('daybook:people.ask', { name: firstName(card.person.name) })}>
+                <Moment icon={Phone} title={card.person.name} heading={t('daybook:people.ask', { name: firstName(card.person.name) })}
+                    before={card.person.avatar_url ? <img className="db-photo db-caller" src={card.person.avatar_url} alt="" /> : undefined}>
                     <a className="db-btn big yes" href={`tel:${(card.person.phone ?? '').replace(/[^\d+*#]/g, '')}`} onClick={() => setCard(null)}>
                         <Phone style={u(44)} aria-hidden="true" />{t('daybook:people.yes', { name: firstName(card.person.name) })}
                     </a>

@@ -52,5 +52,15 @@
     "badge": "Mitglied des Pflegekreises",
     "note": "OpenCare-Benutzer: Die Angaben stammen aus dem Konto und lassen sich hier weder bearbeiten noch löschen.",
     "link": "Mitglieder des Pflegekreises ansehen"
+  },
+  "tablet": {
+    "title": "Auf dem Tablet der Person",
+    "addPhoto": "Foto hinzufügen",
+    "changePhoto": "Foto ändern",
+    "removePhoto": "Entfernen",
+    "place": "Platz {{number}} auf der Seite Leute",
+    "others": "Bei den anderen",
+    "hidden": "Nicht auf dem Tablet zeigen",
+    "hint": "Wer nicht gezeigt wird, fehlt auf der Seite Leute, und Rex schlägt keinen Anruf vor."
   }
 }

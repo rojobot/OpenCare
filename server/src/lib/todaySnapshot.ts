@@ -98,7 +98,7 @@ export async function loadTodaySnapshot(circleId: string, now: Date = new Date()
         query(
             `SELECT id, name, category, phone, organization
              FROM contacts
-             WHERE circle_id = $1 AND category IN ('doctor', 'nurse', 'pharmacy', 'aide', 'physio')
+             WHERE circle_id = $1 AND category IN ('doctor', 'nurse', 'pharmacy', 'aide', 'physio') AND tablet_place IS DISTINCT FROM 0
              ORDER BY CASE category WHEN 'doctor' THEN 0 WHEN 'pharmacy' THEN 1 WHEN 'nurse' THEN 2 ELSE 3 END, name
              LIMIT 8`,
             [circleId]

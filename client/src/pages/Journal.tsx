@@ -107,6 +107,7 @@ const SOURCE_LABELS: Record<string, string> = {
     tasks: 'nav:items.tasks',
     shopping: 'nav:items.shopping',
     contacts: 'nav:items.contacts',
+    lists: 'nav:items.lists',
 };
 
 const SHOW_CHANGES_KEY = 'journal.showChanges';

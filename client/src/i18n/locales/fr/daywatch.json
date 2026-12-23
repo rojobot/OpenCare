@@ -1,6 +1,6 @@
 {
   "title": "Veiller sur la journée",
-  "intro": "Deux vérifications discrètes de la journée de la personne. Les médicaments ont leurs propres règles ci-dessus.",
+  "intro": "Trois vérifications discrètes de la journée de la personne. Les médicaments ont leurs propres règles ci-dessus.",
   "routine_alerts": "Nous prévenir quand un point de la routine n'est pas coché",
   "routine_alerts_hint": "Une fois par jour pour chaque point qui a une heure. C'est peut-être fait sans avoir été coché.",
   "routine_minutes": "Minutes après l'heure prévue",
@@ -16,5 +16,7 @@
   "away_from": "Absence du",
   "away_to": "Au",
   "limits": "Ce n'est pas un service d'urgence. La tablette, internet et le serveur doivent fonctionner.",
-  "saved": "Enregistré."
+  "saved": "Enregistré.",
+  "tablet_alerts": "Nous prévenir quand une tablette est hors de portée",
+  "tablet_alerts_hint": "Après 30 minutes sans signe, hors des heures calmes, puis à son retour. Vérifiez la prise et le wifi."
 }

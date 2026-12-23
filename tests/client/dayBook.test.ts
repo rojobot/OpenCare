@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildMyDay, isQuiet, nextThing, packPages, pageOf, partOfDay, pillPeriod, readTitle, withPending, type BookIntake } from '../../client/src/lib/dayBook';
+import { buildMyDay, clothing, isQuiet, nextThing, packPages, pageOf, partOfDay, pillPeriod, readTitle, withPending, type BookIntake } from '../../client/src/lib/dayBook';
 
 const at = (time: string) => new Date(`2026-12-23T${time}:00`);
 const dose = (id: string, time: string, status: BookIntake['status'] = 'pending', confirmed: string | null = null): BookIntake => ({
@@ -94,5 +94,19 @@ describe('withPending', () => {
             { intakes: { a: '2026-12-23T09:05:00', b: null }, routine: { r: '2026-12-23T09:10:00' } });
         expect(day.intakes.map((i) => [i.status, i.confirmed_at])).toEqual([['taken', '2026-12-23T09:05:00'], ['pending', null]]);
         expect(day.routine[0].done_at).toBe('2026-12-23T09:10:00');
+    });
+});
+
+describe('clothing', () => {
+    it('goes by how it feels, and warns of ice before rain', () => {
+        expect([-10, 3, 12, 20, 27, 28].map((c) => clothing(c, 0).wear)).toEqual(['veryCold', 'cold', 'cool', 'mild', 'warm', 'hot']);
+        expect([0, 45, 61, 80, 66, 73, 86, 95].map((code) => clothing(10, code).also)).toEqual([null, null, 'umbrella', 'umbrella', 'slippery', 'slippery', 'slippery', 'umbrella']);
+    });
+});
+
+describe('pages with a button of their own', () => {
+    it('keeps the full number of rows on each page', () => {
+        expect(pageOf([1, 2, 3], 2, 0, 2)).toEqual({ shown: [1, 2], pages: 2, page: 0 });
+        expect(pageOf([1, 2, 3], 1, 2, 1).shown).toEqual([3]);
     });
 });

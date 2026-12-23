@@ -26,7 +26,10 @@ export interface BookMedicine {
 export interface BookVital { type: 'glucose' | 'bp' | 'weight'; value: number | string; value2: number | string | null; measured_at: string }
 export interface BookNote { id: string; author_name: string; content: string; created_at: string }
 export interface BookShoppingItem { id: string; name: string; is_checked: boolean; added_by_name: string | null; created_at: string }
-export interface BookPerson { id: string; name: string; category: string; phone: string | null; organization: string | null; avatar_url: string | null }
+export interface BookPerson { id: string; name: string; category: string; phone: string | null; organization: string | null; avatar_url: string | null;
+    /** Chosen by the family to come first. */
+    first?: boolean }
+export interface BookList { id: string; title: string; items: { text: string; detail: string; date: string | null }[]; updated_by_name: string | null; updated_at: string }
 export interface BookMessage { id: string; author_name: string; content: string; has_photo: boolean; created_at: string }
 export interface BookVisit { id: string; clinician: string; visit_at: string; hidden: string[]; sections: string[]; items: string[] }
 export interface DayBookData {
@@ -37,6 +40,8 @@ export interface DayBookData {
     messages: BookMessage[]; photos: { id: string; author_name: string }[];
     routine: RoutineItem[]; upcoming: BookEvent[]; allergies: string[]; medicines: BookMedicine[];
     vitals: BookVital[]; notes: BookNote[]; shopping: BookShoppingItem[]; people: BookPerson[];
+    /** Who and where the resident is, and the lists the family wrote for them. */
+    me: { name: string; address: string | null; phone: string | null }; lists: BookList[];
 }
 
 const MINUTE = 60_000;
@@ -56,6 +61,15 @@ export const partOfDay = (hour: number): PartOfDay =>
 export type PillPeriod = 'morning' | 'midday' | 'evening' | 'bedtime';
 export const pillPeriod = (hour: number): PillPeriod =>
     hour >= 4 && hour < 11 ? 'morning' : hour >= 11 && hour < 16 ? 'midday' : hour >= 16 && hour < 20 ? 'evening' : 'bedtime';
+
+export type Clothing = 'veryCold' | 'cold' | 'cool' | 'mild' | 'warm' | 'hot';
+/** What to wear for how it feels outside, and what the day's weather adds to it. */
+export function clothing(feelsLikeC: number, dayCode: number): { wear: Clothing; also: 'umbrella' | 'slippery' | null } {
+    const wear = feelsLikeC <= -10 ? 'veryCold' : feelsLikeC <= 3 ? 'cold' : feelsLikeC <= 12 ? 'cool' : feelsLikeC <= 20 ? 'mild' : feelsLikeC <= 27 ? 'warm' : 'hot';
+    // Snow and freezing rain first: a fall is worse than a wet coat.
+    const slippery = [56, 57, 66, 67, 85, 86].includes(dayCode) || (dayCode >= 71 && dayCode <= 77);
+    return { wear, also: slippery ? 'slippery' : dayCode >= 51 ? 'umbrella' : null };
+}
 
 /** Quiet hours usually run over midnight. Equal times mean no quiet hours. */
 export function isQuiet(now: Date, start: string, end: string): boolean {
@@ -134,10 +148,9 @@ export function nextThing(items: DayItem[], events: BookEvent[], now: Date): Nex
     return { ...first, word: first.item?.state === 'late' ? 'late' : until <= 0 ? 'now' : until <= 60 * MINUTE ? 'soon' : 'next' };
 }
 
-/** Pages instead of scrolling: the last place on a page is kept for the More button. */
-export function pageOf<T>(items: T[], size: number, page: number): { shown: T[]; pages: number; page: number } {
+/** Pages instead of scrolling: the last place on a page is kept for the More button, unless `each` says it has its own room. */
+export function pageOf<T>(items: T[], size: number, page: number, each: number = size - 1): { shown: T[]; pages: number; page: number } {
     if (items.length <= size) return { shown: items, pages: 1, page: 0 };
-    const each = size - 1;
     const pages = Math.ceil(items.length / each);
     const at = page % pages;
     return { shown: items.slice(at * each, at * each + each), pages, page: at };

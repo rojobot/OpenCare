@@ -50,7 +50,9 @@
     "next": "Next",
     "nothing": "Nothing more to do",
     "at": "at {{time}}",
-    "in": "at {{time}}, in {{minutes}} minutes"
+    "in": "at {{time}}, in {{minutes}} minutes",
+    "then": "Nothing more today. Then:",
+    "dayAt": "{{day}} at {{time}}"
   },
   "myDay": {
     "title": "My day",
@@ -136,7 +138,6 @@
   },
   "notes": {
     "title": "Notes",
-    "subtitle": "From your family",
     "shopping": "Shopping list",
     "empty": "No notes today.",
     "read": "Read them to me"
@@ -182,7 +183,10 @@
     "notes": "I can read your notes to you.",
     "shopping": "Your family see this list too.",
     "radio": "This page is not ready yet.",
-    "sleep": "Quiet hours until {{time}}. Sleep well, {{name}}."
+    "sleep": "Quiet hours until {{time}}. Sleep well, {{name}}.",
+    "coming": "This is what's coming in the next two weeks.",
+    "info": "Touch the one you want to see.",
+    "list": "I can read this to you."
   },
   "settings": {
     "title": "Layout",
@@ -240,5 +244,34 @@
       "routine": "My daily routine"
     },
     "back": "Notes"
+  },
+  "tomorrow": "Tomorrow",
+  "range": "High {{high}}°, low {{low}}°",
+  "wear": {
+    "veryCold": "Very cold: wear a warm coat, hat and gloves.",
+    "cold": "Cold: wear a warm coat.",
+    "cool": "Cool: take a jacket.",
+    "mild": "Mild: a sweater is enough.",
+    "warm": "Warm: light clothes.",
+    "hot": "Hot: light clothes, and keep cool.",
+    "umbrella": "Take an umbrella.",
+    "slippery": "It may be slippery outside."
+  },
+  "coming": {
+    "title": "Coming up",
+    "none": "Nothing is planned yet.",
+    "with": "with {{names}}"
+  },
+  "info": {
+    "title": "My information",
+    "me": "About me",
+    "back": "Back",
+    "read": "Read it to me",
+    "changed": "Changed by {{name}}, {{date}}",
+    "name": "My name",
+    "address": "My address",
+    "phone": "My phone",
+    "doctor": "My doctor",
+    "pharmacy": "My pharmacy"
   }
 }

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronLeft, ChevronRight, Clock, FileHeart, Hand, Moon, Phone, Plus, RadioTower, ShoppingBasket, Stethoscope, StickyNote, Sun, Sunset, TriangleAlert, UserRound, Volume2 } from 'lucide-react';
+import { BookOpenText, Check, ChevronLeft, ChevronRight, Clock, FileHeart, Hand, Moon, Phone, Plus, RadioTower, ShoppingBasket, Stethoscope, StickyNote, Sun, Sunset, TriangleAlert, UserRound, Volume2 } from 'lucide-react';
 import { formatClock, intlLocale } from '../../i18n/format';
 import { formatAmount } from '../../lib/medications';
 import { formatVital, type UnitSystem } from '../../lib/units';
 import { packPages, pillPeriod, readTitle, type BookPerson, type BookShoppingItem, type BookVisit, type PillPeriod } from '../../lib/dayBook';
+import { InfoPage } from './MorePages';
 import { dayMonth, firstName, medicineName, OfflineLine, PageHead, sameDay, u, usePages, useUpright, weekday, type PageProps } from './shared';
 
 /** Height of a medicine line in drawing pixels: its words wrap, they are never shortened. */
@@ -17,7 +18,7 @@ const PERIOD_ICONS = { morning: Sun, midday: Sun, evening: Sunset, bedtime: Moon
 export const PeoplePage: React.FC<PageProps & { canCall: boolean; onCall: (person: BookPerson) => void; onVisitor: () => void }> = (props) => {
     const { t } = useTranslation('daybook');
     const { data, canCall } = props;
-    const { shown, more } = usePages([...data.people.filter((p) => p.phone), ...data.people.filter((p) => !p.phone)], useUpright() ? 5 : 6);
+    const { shown, more } = usePages(data.people, useUpright() ? 5 : 6);
     return (
         <>
             <PageHead {...props} />
@@ -29,7 +30,7 @@ export const PeoplePage: React.FC<PageProps & { canCall: boolean; onCall: (perso
             {shown.length === 0 && <p className="db-empty">{t('daybook:people.empty')}</p>}
             <div className="db-people">
                 {shown.map((person) => (
-                    <div key={person.id} className="db-card db-person">
+                    <div key={person.id} className={person.first ? 'db-card db-person first' : 'db-card db-person'}>
                         {person.avatar_url
                             ? <img className="db-photo" src={person.avatar_url} alt="" />
                             : <span className="db-photo" aria-hidden="true">{person.name.trim().charAt(0).toUpperCase()}</span>}
@@ -142,6 +143,9 @@ export const HealthPage: React.FC<PageProps & { name: string; units: UnitSystem;
 interface NotesProps extends PageProps {
     shopping: boolean;
     onShopping: (open: boolean) => void;
+    /** The open page of My information, or null (MorePages). */
+    info: string | null;
+    onInfo: (next: string | null) => void;
     onAdd: (name: string) => Promise<{ id: string; already: boolean } | null>;
     onUndoAdd: (id: string) => Promise<void>;
     onTick: (item: BookShoppingItem) => void;
@@ -153,14 +157,16 @@ export const NotesPage: React.FC<NotesProps> = (props) => {
     const [doctor, setDoctor] = useState(false);
     const { visit } = props.data;
     if (props.shopping) return <ShoppingPage {...props} />;
+    if (props.info) return <InfoPage {...props} open={props.info} onOpen={props.onInfo} />;
     if (doctor && visit) return <DoctorPage {...props} visit={visit} onBack={() => setDoctor(false)} />;
     return (
         <>
             <PageHead {...props} />
             <div className="db-title">
                 <h1>{t('daybook:notes.title')}</h1>
-                <p>{t('daybook:notes.subtitle')}</p>
+                <p />
                 {visit && <button type="button" className="db-btn" onClick={() => setDoctor(true)}><Stethoscope style={u(38)} aria-hidden="true" />{t('daybook:doctor.button')}</button>}
+                <button type="button" className="db-btn" onClick={() => props.onInfo('menu')}><BookOpenText style={u(38)} aria-hidden="true" />{t('daybook:info.title')}</button>
                 <button type="button" className="db-btn" onClick={() => props.onShopping(true)}><ShoppingBasket style={u(38)} aria-hidden="true" />{t('daybook:notes.shopping')}</button>
             </div>
             <div className="db-notes">

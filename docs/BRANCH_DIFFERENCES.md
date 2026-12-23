@@ -1,6 +1,6 @@
 # What this branch changes
 
-The `family-assistant` branch builds on [OpenCare](https://github.com/NexaFlowFrance/OpenCare). `main` stays a clean copy of it. This page lists every way the branch differs. Add a line with each change.
+The `assistant` branch builds on [OpenCare](https://github.com/NexaFlowFrance/OpenCare). `main` stays a clean copy of it. This page lists every way the branch differs. Add a line with each change.
 
 ## Sign-in and access
 
@@ -21,6 +21,10 @@ New tables: `user_identities`, `oauth_flows`, `oauth_handoffs`, `household_accou
 The tablet (`/kiosk`) opens in a new layout called Day Book, in OpenCare's own colours, font, flower banner and buttons. Under Display settings you can choose the cream "Paper" look instead, or go back to OpenCare's one-page layout. A paired phone always uses OpenCare's layout.
 
 - **Five tabs:** Today, People, Health, Notes (with the shopping list) and Radio, which only says "Coming soon". No scrolling: long lists have a More button.
+- **Coming up:** the next two weeks, day by day, with the place and who is coming. When nothing is left today, the big card shows the next day's first visit. Rex answers "Who is coming tomorrow?".
+- **Weather:** the day's high and low, and what to wear. It goes by how cold it feels, and mentions rain or slippery ground.
+- **My information:** under Notes. The resident's name, address, phone, doctor and pharmacy, then the lists the family wrote.
+- **People:** photos, and up to six people the family put first. Somebody with both an account and a contact shows once.
 - **Always on screen:** "I need help", "All is well" and "Talk to Rex". Rex opens OpenCare's "Ask me" page. There is no wake word yet.
 - **Pills:** a question comes up when they are due, and once more after 15 minutes. A tick can be taken off again. After 4 hours the screen no longer offers the tick. It says to ask the family or a pharmacist first. **A pharmacist has not agreed this rule yet.** OpenCare hides these pills instead.
 - **Night page** in quiet hours (9 PM to 7 AM unless changed), and light or dark colours by day.
@@ -43,14 +47,16 @@ All of this works without an outside account.
 
 - **Messages and photos for the tablet.** Sent from the Messages page, shown full screen and read out. The resident answers "Thank you" or "Please call me". After 5 minutes without a touch, the photos fill the screen (a setting).
 - **Ticks without internet.** The tablet keeps them, with the time they were made, and sends them later. The help button is never kept for later: it says at once when it could not go out.
-- **Two watches, off until an administrator turns them on** (Settings). One tells the family when a routine item with a time is still not ticked. The other asks "Are you all right?" on a morning when nobody has touched the tablet, and tells the family if the answer is "Not so good" or there is none. Both can be paused for days away.
+- **Information lists.** Written on a new page, "Information lists", and read on the tablet: bin days, how the oven works. Each line can have more detail and a date. If somebody else saved the list meanwhile, the second person is told and nothing is overwritten. Neighbours do not see the page.
+- **Photos and order of people.** In each contact: a photo, a place on the tablet, or "Not shown on the tablet".
+- **Three watches, off until an administrator turns them on** (Settings). One tells the family when a routine item with a time is still not ticked. The other asks "Are you all right?" on a morning when nobody has touched the tablet, and tells the family if the answer is "Not so good" or there is none. The third tells the family when a tablet has not been heard from for 30 minutes outside its quiet hours, and again when it is back. All can be paused for days away.
 - **Refills.** Refills left, the end of the prescription and the pharmacy, in the stock window of each medicine. "Refill picked up" adds the tablets and takes one refill off. The family is told in time.
 - **Doctor visits.** Three days before a medical appointment a draft appears: questions to bring, and a summary since the last visit. It only counts what was recorded; no AI writes any of it. It cannot be printed or emailed from the page until somebody has recorded who agreed to sharing and approved it, and any later change needs a new approval. It goes by email only to a doctor or nurse in Contacts, and only when the server can send mail.
 - **The resident's say.** On the tablet, under Notes, "For my doctor" shows the questions. The resident can keep out their morning answers, calls for help, readings or routine. The family is told and cannot put them back.
 - **Who's around.** The top of the page says "You and Anna are here". The page behind it lists people, their devices, the tablets and the share links. You can sign out your own devices, and an administrator anyone's. Administrators are told about a sign-in on a new device. Only the kind of device and the time it was last used are kept, never a place. Two people changing the same thing at once are not warned yet.
 - **Rex** also answers "Who can see my day?", keeps "Remind me to ask the doctor about...", and says what to do when somebody asks for money or codes. If the resident may already have paid, the family is told.
 
-New tables: `tablet_messages`, `day_watch`, `checkins`, `doctor_visits`, `visit_items`, `user_sessions`. Changing a password now signs out every device, and signing out ends the session on the server.
+New tables: `info_lists`, `tablet_messages`, `day_watch`, `checkins`, `doctor_visits`, `visit_items`, `user_sessions`. New columns: `contacts.photo`, `contacts.tablet_place`, `day_watch.tablet_alerts`, `kiosk_devices.offline_alerted_at`. Changing a password now signs out every device, and signing out ends the session on the server.
 
 ## Fixes that could go back to OpenCare
 

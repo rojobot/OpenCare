@@ -109,7 +109,7 @@ interface KioskToday {
 // ── Reglages d'affichage (cote serveur pour un appareil appaire, sinon localStorage) ──
 
 interface KioskLocation { name: string; lat: number; lon: number }
-/** 'daybook' : ecran a onglets de la branche family-assistant. 'classic' : l'ecran d'OpenCare. */
+/** 'daybook' : ecran a onglets de la branche assistant. 'classic' : l'ecran d'OpenCare. */
 type KioskStyle = 'daybook' | 'classic';
 interface KioskSettings extends DayBookSettings { location: KioskLocation | null; photoBackground: boolean; fontScale: number; language: string | null; browserSpeech: boolean; style: KioskStyle }
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -148,7 +148,7 @@ const loadLocalSettings = (): KioskSettings => {
 
 // ── Meteo (Open-Meteo, sans cle). Simplifiee : temperature + une phrase ──
 
-interface WeatherState { temp: number; unit: '°C' | '°F'; code: number; isDay: boolean }
+interface WeatherState { temp: number; unit: '°C' | '°F'; code: number; isDay: boolean; high: number; low: number; feelsLikeC: number; dayCode: number }
 
 const weatherIcon = (code: number, isDay: boolean, className: string): React.ReactElement => {
     if (code === 0) return isDay ? <Sun className={className} /> : <Moon className={className} />;
@@ -175,12 +175,17 @@ const weatherPhraseKey = (code: number): string => {
 const fetchWeather = async (loc: KioskLocation, fahrenheit: boolean): Promise<WeatherState> => {
     // Open-Meteo repond en Celsius par defaut ; un cercle imperial la demande en Fahrenheit.
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`
-        + '&current=temperature_2m,weather_code,is_day&forecast_days=1&timezone=auto'
+        + '&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,weather_code&forecast_days=1&timezone=auto'
         + (fahrenheit ? '&temperature_unit=fahrenheit' : '');
     const resp = await fetch(url);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const d = await resp.json() as { current: { temperature_2m: number; weather_code: number; is_day: number } };
-    return { temp: d.current.temperature_2m, unit: fahrenheit ? '°F' : '°C', code: d.current.weather_code, isDay: d.current.is_day === 1 };
+    const d = await resp.json() as {
+        current: { temperature_2m: number; apparent_temperature: number; weather_code: number; is_day: number };
+        daily: { temperature_2m_max: number[]; temperature_2m_min: number[]; weather_code: number[] };
+    };
+    const feels = d.current.apparent_temperature;
+    return { temp: d.current.temperature_2m, unit: fahrenheit ? '°F' : '°C', code: d.current.weather_code, isDay: d.current.is_day === 1,
+        high: d.daily.temperature_2m_max[0], low: d.daily.temperature_2m_min[0], feelsLikeC: fahrenheit ? (feels - 32) / 1.8 : feels, dayCode: d.daily.weather_code[0] };
 };
 
 interface GeoResult { id: number; name: string; latitude: number; longitude: number; admin1?: string; country?: string }

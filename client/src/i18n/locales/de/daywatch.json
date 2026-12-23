@@ -1,6 +1,6 @@
 {
   "title": "Den Tag im Blick",
-  "intro": "Zwei ruhige Kontrollen für den Tag der Person. Medikamente haben oben eigene Regeln.",
+  "intro": "Drei ruhige Kontrollen für den Tag der Person. Medikamente haben oben eigene Regeln.",
   "routine_alerts": "Bescheid geben, wenn etwas im Tagesablauf nicht abgehakt ist",
   "routine_alerts_hint": "Einmal am Tag für jeden Punkt mit Uhrzeit. Es kann auch erledigt sein, ohne abgehakt worden zu sein.",
   "routine_minutes": "Minuten nach der Uhrzeit",
@@ -16,5 +16,7 @@
   "away_from": "Abwesend von",
   "away_to": "Bis",
   "limits": "Das ist kein Notrufdienst. Tablet, Internet und Server müssen funktionieren.",
-  "saved": "Gespeichert."
+  "saved": "Gespeichert.",
+  "tablet_alerts": "Bescheid geben, wenn ein Tablet nicht erreichbar ist",
+  "tablet_alerts_hint": "Nach 30 Minuten ohne Zeichen, nicht in der Ruhezeit, und wieder, wenn es zurück ist. Prüfen Sie Stecker und WLAN."
 }

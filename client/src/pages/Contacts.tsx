@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { BookUser, Building2, Edit2, KeyRound, Mail, MapPin, Phone, Plus, Trash2 } from 'lucide-react';
+import { BookUser, Building2, Edit2, ImagePlus, KeyRound, Mail, MapPin, Phone, Plus, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
+import { avatarDataUrl } from '../lib/avatar';
 import { useCircle } from '../contexts/CircleContext';
 import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { Badge, Button, Card, CardContent, Dialog, Input, Select, Textarea } from '../components/ui';
@@ -21,6 +22,9 @@ interface Contact {
     address: string | null;
     has_key: boolean;
     notes: string | null;
+    photo?: string | null;
+    /** On the resident's tablet: 1 to 6 first, 0 not shown, null with the others. */
+    tablet_place?: number | null;
     /** Set on a circle member listed by the contacts_show_members setting: read-only here. */
     member_role?: string;
 }
@@ -35,6 +39,8 @@ const emptyForm = {
     address: '',
     has_key: false,
     notes: '',
+    photo: null as string | null,
+    tablet_place: 'others',
 };
 
 const telHref = (phone: string): string => `tel:${phone.replace(/[\s.()-]/g, '')}`;
@@ -102,9 +108,23 @@ const Contacts: React.FC = () => {
             address: contact.address ?? '',
             has_key: contact.has_key,
             notes: contact.notes ?? '',
+            photo: contact.photo ?? null,
+            tablet_place: contact.tablet_place == null ? 'others' : String(contact.tablet_place),
         });
         setFormError('');
         setDialogOpen(true);
+    };
+
+    const photoInput = useRef<HTMLInputElement>(null);
+    const pickPhoto = async (file: File | undefined) => {
+        if (!file) return;
+        try {
+            const photo = await avatarDataUrl(file);
+            setForm((current) => ({ ...current, photo }));
+            setFormError('');
+        } catch (err: unknown) {
+            setFormError(err instanceof Error ? err.message : t('contacts:errors.save'));
+        }
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -120,6 +140,8 @@ const Contacts: React.FC = () => {
             address: form.address.trim() || null,
             has_key: form.has_key,
             notes: form.notes.trim() || null,
+            photo: form.photo,
+            tablet_place: form.tablet_place === 'others' ? null : Number(form.tablet_place),
         };
         try {
             if (editingContact) {
@@ -172,6 +194,7 @@ const Contacts: React.FC = () => {
         <Card key={contact.id} hover={false}>
             <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-3">
+                    {contact.photo ? <img src={contact.photo} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" /> : null}
                     <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="text-body font-semibold">{contact.name}</span>
@@ -391,6 +414,25 @@ const Contacts: React.FC = () => {
                         onChange={(e) => setForm({ ...form, notes: e.target.value })}
                         placeholder={t('contacts:form.notesPlaceholder')}
                     />
+                    <fieldset className="space-y-3 rounded-input border border-border p-3">
+                        <legend className="px-1 text-caption font-medium text-foreground">{t('contacts:tablet.title')}</legend>
+                        <div className="flex flex-wrap items-center gap-3">
+                            {form.photo ? <img src={form.photo} alt="" className="h-16 w-16 rounded-full object-cover" /> : null}
+                            <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+                            <Button type="button" variant="secondary" onClick={() => photoInput.current?.click()}>
+                                <ImagePlus className="mr-2 h-4 w-4" />{t(form.photo ? 'contacts:tablet.changePhoto' : 'contacts:tablet.addPhoto')}
+                            </Button>
+                            {form.photo ? <Button type="button" variant="ghost" onClick={() => setForm({ ...form, photo: null })}>{t('contacts:tablet.removePhoto')}</Button> : null}
+                        </div>
+                        <Select
+                            value={form.tablet_place}
+                            onValueChange={(value) => setForm({ ...form, tablet_place: value })}
+                            options={['1', '2', '3', '4', '5', '6', 'others', '0'].map((value) => ({
+                                value, label: value === 'others' || value === '0' ? t(`contacts:tablet.${value === '0' ? 'hidden' : 'others'}`) : t('contacts:tablet.place', { number: value }),
+                            }))}
+                        />
+                        <p className="text-micro text-muted-foreground">{t('contacts:tablet.hint')}</p>
+                    </fieldset>
                     <div className="flex justify-end gap-3 pt-2">
                         <Button type="button" variant="secondary" onClick={() => setDialogOpen(false)}>
                             {t('common:actions.cancel')}
