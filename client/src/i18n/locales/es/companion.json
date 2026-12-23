@@ -29,5 +29,8 @@
     "appointments": "¿Mis citas?",
     "date": "¿Qué día es hoy?",
     "call": "¿A quién puedo llamar?"
-  }
+  },
+  "subtitleType": "Toque una pregunta o escriba la suya.",
+  "openingType": "Hola, {{name}}. Toque una pregunta o escriba la suya.",
+  "typeHere": "Escriba aquí su pregunta"
 }

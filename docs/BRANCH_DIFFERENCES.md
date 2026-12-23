@@ -33,7 +33,7 @@ The tablet (`/kiosk`) opens in a new layout called Day Book, in OpenCare's own c
 
 ### Talking to Rex
 
-Off until somebody turns on "Rex listens for his name" in the tablet's settings (English screens only).
+On an English screen, touch Talk and speak. The microphone is on only until that conversation ends. "Rex listens for his name" in the tablet's settings, off at first, keeps it on so that nobody needs to touch anything, and adds "Rex, help" at night. OpenCare's "Ask me" page is then for typing only, and records nothing.
 
 - **All listening happens on the tablet.** No sound is stored or leaves it. The written words go to your own OpenCare server, and from there to an AI service only if you have connected one. He speaks with the tablet's own voice.
 - **By day** he answers to "Rex" or the Talk button. **In quiet hours** he hears only "Rex, help". Whisper starts a soft conversation.

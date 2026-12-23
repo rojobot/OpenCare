@@ -29,5 +29,8 @@
     "appointments": "My appointments?",
     "date": "What day is it?",
     "call": "Who can I call?"
-  }
+  },
+  "subtitleType": "Touch a question, or type your own.",
+  "openingType": "Hello {{name}}. Touch a question, or type your own.",
+  "typeHere": "Type your question here"
 }

@@ -29,5 +29,8 @@
     "appointments": "Mes rendez-vous ?",
     "date": "Quel jour sommes-nous ?",
     "call": "Qui puis-je appeler ?"
-  }
+  },
+  "subtitleType": "Touchez une question, ou écrivez la vôtre.",
+  "openingType": "Bonjour {{name}}. Touchez une question, ou écrivez la vôtre.",
+  "typeHere": "Écrivez votre question ici"
 }

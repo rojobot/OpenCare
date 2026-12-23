@@ -208,7 +208,7 @@
     "photoFrame": "Afficher les photos de famille au repos",
     "photoFrameHint": "Après 5 minutes sans toucher l'écran, les photos envoyées à cette tablette s'affichent. L'heure reste visible.",
     "listen": "Rex écoute son nom",
-    "listenHint": "Dites « Rex », puis votre question, en anglais. Le son est traité sur cette tablette et n'en sort jamais. Les mots écrits vont à votre propre serveur OpenCare.",
+    "listenHint": "Dites « Rex », puis votre question, en anglais. Si c'est désactivé, il n'écoute qu'après avoir touché le bouton Parler. Dans les deux cas, le son est traité sur cette tablette et n'en sort jamais. Les mots écrits vont à votre propre serveur OpenCare.",
     "nightHelp": "Entendre « Rex, help » la nuit",
     "nightHelpHint": "Pendant les heures calmes, la tablette n'écoute que cela. Elle peut manquer un appel ou mal entendre. Elle ne remplace pas un bouton d'urgence.",
     "voiceSpeed": "Vitesse de la voix de Rex",
@@ -315,6 +315,9 @@
     "imOk": "Je vais bien",
     "okThen": "Tant mieux. Je le dis à votre famille, qui prendra quand même des nouvelles.",
     "okUntold": "D'accord. Je n'ai pas pu joindre votre famille, rien n'a été envoyé.",
-    "call": "Appeler {{name}}"
+    "call": "Appeler {{name}}",
+    "loading": "Je me prépare. La première fois prend une minute ou deux.",
+    "denied": "Je n'ai pas encore le droit de vous entendre. Votre famille peut autoriser le micro. Vous pouvez écrire en attendant.",
+    "cannotHear": "Je ne peux pas encore vous entendre sur cette tablette. Vous pouvez écrire en attendant, ou demander à votre famille."
   }
 }

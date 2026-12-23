@@ -29,5 +29,8 @@
     "appointments": "Welche Termine habe ich?",
     "date": "Welcher Tag ist heute?",
     "call": "Wen kann ich anrufen?"
-  }
+  },
+  "subtitleType": "Tippen Sie auf eine Frage oder schreiben Sie Ihre eigene.",
+  "openingType": "Hallo {{name}}. Tippen Sie auf eine Frage oder schreiben Sie Ihre eigene.",
+  "typeHere": "Schreiben Sie Ihre Frage hier"
 }

@@ -173,8 +173,9 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     // Bedtime pills are often due in quiet hours: they come before the sleeping page.
     const sleeping = quiet && tab === 'today' && !waiting;
 
+    const english = (i18n.resolvedLanguage ?? '').startsWith('en');
     const rex = useRex({
-        on: settings.listen && (i18n.resolvedLanguage ?? '').startsWith('en'),
+        able: english, byName: settings.listen,
         night: sleeping, nightHelp: settings.nightHelp, slow: settings.voiceSpeed === 'slow', paused: props.covered,
         emergencyWords: t(book.emergency ? 'daybook:rex.emergency' : 'daybook:rex.emergencyNoNumber', { number: book.emergency }),
         answerHere: (text) => {
@@ -336,7 +337,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
         return () => { document.removeEventListener('visibilitychange', keep); void lock?.release().catch(() => undefined); };
     }, []);
 
-    const talk = () => { if (rex.listening) rex.talk(sleeping); else { hush(); props.onTalk(); } };
+    const talk = () => { if (english) rex.talk(sleeping); else { hush(); props.onTalk(); } };
 
     const cornerTap = () => {
         const at = Date.now();

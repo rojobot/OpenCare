@@ -208,7 +208,7 @@
     "photoFrame": "Familienfotos im Ruhezustand zeigen",
     "photoFrameHint": "Nach 5 Minuten ohne Berührung erscheinen die an dieses Tablet gesendeten Fotos. Die Uhrzeit bleibt sichtbar.",
     "listen": "Rex hört auf seinen Namen",
-    "listenHint": "Sagen Sie «Rex» und dann Ihre Frage, auf Englisch. Der Ton wird auf diesem Tablet verarbeitet und bleibt dort. Die geschriebenen Worte gehen an Ihren eigenen OpenCare-Server.",
+    "listenHint": "Sagen Sie «Rex» und dann Ihre Frage, auf Englisch. Ist das aus, hört er erst nach dem Tippen auf Sprechen zu. In beiden Fällen wird der Ton auf diesem Tablet verarbeitet und bleibt dort. Die geschriebenen Worte gehen an Ihren eigenen OpenCare-Server.",
     "nightHelp": "Nachts «Rex, help» hören",
     "nightHelpHint": "In der Ruhezeit hört das Tablet nur darauf. Es kann einen Ruf überhören oder sich verhören. Es ersetzt keinen Notrufknopf.",
     "voiceSpeed": "Wie schnell Rex spricht",
@@ -315,6 +315,9 @@
     "imOk": "Mir geht es gut",
     "okThen": "Das freut mich. Ich sage es Ihrer Familie, sie fragt trotzdem nach.",
     "okUntold": "In Ordnung. Ich konnte Ihre Familie nicht erreichen, es wurde nichts geschickt.",
-    "call": "{{name}} anrufen"
+    "call": "{{name}} anrufen",
+    "loading": "Ich mache mich bereit. Beim ersten Mal dauert es ein bis zwei Minuten.",
+    "denied": "Ich darf Sie noch nicht hören. Ihre Familie kann das Mikrofon erlauben. Sie können solange tippen.",
+    "cannotHear": "Ich kann Sie auf diesem Tablet noch nicht hören. Sie können solange tippen oder Ihre Familie fragen."
   }
 }

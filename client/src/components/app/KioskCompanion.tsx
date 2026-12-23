@@ -74,11 +74,13 @@ interface KioskCompanionProps {
     aiEnabled: boolean;
     /** Dictee par le navigateur (reglage aidant), a la place du serveur Whisper. */
     browserSpeech: boolean;
+    /** Rex listens on the tablet itself (daybook/useRex): this page then never records. */
+    typeOnly?: boolean;
     fontScale: number;
     onClose: () => void;
 }
 
-const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnabled, browserSpeech, fontScale, onClose }) => {
+const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnabled, browserSpeech, typeOnly = false, fontScale, onClose }) => {
     const { t } = useTranslation(['companion']);
     // Dictee et voix dans la langue de l'ecran (fr-FR, en-US, es-ES...).
     const speechLang = intlLocale();
@@ -87,7 +89,7 @@ const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnable
     const [messages, setMessages] = useState<Msg[]>([]);
     const [phase, setPhase] = useState<'idle' | 'recording' | 'transcribing' | 'thinking'>('idle');
     const [textInput, setTextInput] = useState('');
-    const [showText, setShowText] = useState(false);
+    const [showText, setShowText] = useState(typeOnly);
     const [notice, setNotice] = useState('');
 
     const recorderRef = useRef<MediaRecorder | null>(null);
@@ -116,7 +118,7 @@ const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnable
     // Message d'accueil (local, sans appel serveur), lu a voix haute.
     useEffect(() => {
         const opening = recipientName
-            ? t('companion:openingLine', { name: recipientName })
+            ? t(typeOnly ? 'companion:openingType' : 'companion:openingLine', { name: recipientName })
             : t('companion:openingLineNoName');
         setMessages([{ role: 'assistant', content: opening }]);
         speak(opening);
@@ -240,7 +242,7 @@ const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnable
     };
 
     const startRecording = async () => {
-        if (busy) return;
+        if (busy || typeOnly) return;
         if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
         if (browserSpeech && startBrowserRecognition()) return;
         try {
@@ -306,7 +308,7 @@ const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnable
             <header className="flex items-center justify-between gap-4 px-6 pt-6 lg:px-10">
                 <div>
                     <h1 className="font-extrabold italic leading-tight" style={{ ...fs(34), color: C.blue }}>{t('companion:title')}</h1>
-                    <p className="mt-1" style={{ ...fs(20), color: C.muted }}>{t(aiEnabled ? 'companion:subtitle' : 'companion:subtitleFacts')}</p>
+                    <p className="mt-1" style={{ ...fs(20), color: C.muted }}>{t(typeOnly ? 'companion:subtitleType' : aiEnabled ? 'companion:subtitle' : 'companion:subtitleFacts')}</p>
                 </div>
                 <button
                     type="button"
@@ -379,7 +381,7 @@ const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnable
             {/* Barre d'action: micro geant + reecouter + bascule clavier */}
             <div className="px-6 pb-8 pt-2 lg:px-10" style={{ background: `linear-gradient(to top, ${C.bg} 70%, transparent)` }}>
                 <div className="mx-auto flex max-w-3xl flex-col items-center gap-3">
-                    <button
+                    {!typeOnly && <button
                         type="button"
                         onClick={onMicTap}
                         disabled={phase === 'transcribing' || phase === 'thinking'}
@@ -395,7 +397,7 @@ const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnable
                             <Mic className="h-12 w-12" aria-hidden="true" />
                         )}
                         {micLabel}
-                    </button>
+                    </button>}
 
                     <div className="flex flex-wrap items-center justify-center gap-3">
                         {lastAssistant && (
@@ -409,14 +411,14 @@ const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnable
                                 {t('companion:replay')}
                             </button>
                         )}
-                        <button
+                        {!typeOnly && <button
                             type="button"
                             onClick={() => setShowText((v) => !v)}
                             className="rounded-2xl px-4 py-2 underline underline-offset-2"
                             style={{ ...fs(20), color: C.muted }}
                         >
                             {t('companion:textPlaceholder')}
-                        </button>
+                        </button>}
                     </div>
 
                     {showText && (
@@ -424,7 +426,7 @@ const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnable
                             <input
                                 value={textInput}
                                 onChange={(e) => setTextInput(e.target.value)}
-                                placeholder={t('companion:textPlaceholder')}
+                                placeholder={t(typeOnly ? 'companion:typeHere' : 'companion:textPlaceholder')}
                                 disabled={busy}
                                 className="flex-1 rounded-2xl px-5 py-4 outline-none"
                                 style={{ ...fs(22), border: `1px solid ${C.border}`, backgroundColor: C.card, color: C.text }}

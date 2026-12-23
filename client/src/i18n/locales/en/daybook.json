@@ -208,7 +208,7 @@
     "photoFrame": "Show family photos when idle",
     "photoFrameHint": "After 5 minutes without a touch, photos sent to this tablet fill the screen. The time stays in view.",
     "listen": "Rex listens for his name",
-    "listenHint": "Say \"Rex\" and then your question. The sound is worked out on this tablet and never leaves it. The written words go to your own OpenCare server.",
+    "listenHint": "Say \"Rex\" and then your question. When this is off, he listens only after the Talk button is touched. Either way the sound is worked out on this tablet and never leaves it. The written words go to your own OpenCare server.",
     "nightHelp": "Hear \"Rex, help\" at night",
     "nightHelpHint": "In quiet hours the tablet listens for this and nothing else. It can miss a call or mishear one. It does not replace an emergency button.",
     "voiceSpeed": "How fast Rex speaks",
@@ -315,6 +315,9 @@
     "imOk": "I'm OK",
     "okThen": "I'm glad. I'll tell your family, and they will still check.",
     "okUntold": "All right. I couldn't reach your family, so nothing was sent.",
-    "call": "Call {{name}}"
+    "call": "Call {{name}}",
+    "loading": "I'm getting ready. The first time takes a minute or two.",
+    "denied": "I'm not allowed to hear you yet. Your family can allow the microphone. You can type for now.",
+    "cannotHear": "I can't hear you on this tablet yet. You can type for now, or ask your family."
   }
 }

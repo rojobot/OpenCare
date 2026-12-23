@@ -17,13 +17,13 @@ export const RexPanel: React.FC<{ state: RexState; canCall: boolean; onSay: (tex
     ({ state, canCall, onSay, onTalk, onType, onClose }) => {
         const { t } = useTranslation('daybook');
         const { phase, heard, reply, pending, call } = state;
-        const words = phase === 'answer' ? reply : phase === 'listening' ? t('daybook:rex.go') : t('daybook:rex.think');
+        const words = phase === 'answer' ? reply : phase === 'listening' ? t('daybook:rex.go') : t(phase === 'loading' ? 'daybook:rex.loading' : 'daybook:rex.think');
         return (
             <div className="db-veil" role="dialog" aria-modal="true" aria-label={t('daybook:assistant')}>
                 <div className="db-moment db-rex" data-tone="calm" data-phase={phase}>
                     <header>
                         <Mic style={u(46)} aria-hidden="true" />
-                        <span>{t(`daybook:rex.${phase === 'listening' ? 'listening' : phase === 'thinking' ? 'thinking' : 'answer'}`)}</span>
+                        <span>{t(`daybook:rex.${phase === 'listening' ? 'listening' : phase === 'answer' ? 'answer' : 'thinking'}`)}</span>
                         <button type="button" className="db-x" onClick={onClose} aria-label={t('daybook:rex.close')}><X style={u(44)} strokeWidth={3} aria-hidden="true" /></button>
                     </header>
                     <div className="body">

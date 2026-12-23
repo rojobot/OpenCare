@@ -986,6 +986,7 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
                     recipientName={recipient?.first_name ?? ''}
                     aiEnabled={Boolean(today?.companion_enabled)}
                     browserSpeech={settings.browserSpeech}
+                    typeOnly={dayBook && (i18n.resolvedLanguage ?? '').startsWith('en')}
                     fontScale={settings.fontScale}
                     onClose={() => setCompanionOpen(false)}
                 />
