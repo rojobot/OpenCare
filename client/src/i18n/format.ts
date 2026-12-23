@@ -3,6 +3,7 @@ import { enUS, fr, es, de, it, pt, nl } from 'date-fns/locale';
 import i18n from './index';
 import { formatClockIn } from '../lib/clock';
 import { formatDayRangeIn } from '../lib/dateRange';
+import { regionalTag } from '../lib/regionalTag';
 
 // date-fns locales for the languages we may ship. Adding a new app language
 // only needs an extra entry here (falls back to English otherwise).
@@ -20,7 +21,10 @@ export function dateLocale(): Locale {
 /** BCP-47 tag matching the active UI language, for Intl.* APIs. */
 export function intlLocale(): string {
     const l = i18n.resolvedLanguage || lang();
-    return INTL_TAGS[l] || l;
+    const fallback = INTL_TAGS[l] || l;
+    // English and French only: Spanish and German keep their fixed tag.
+    if (l !== 'en' && l !== 'fr') return fallback;
+    return regionalTag(l, fallback, typeof navigator === 'undefined' ? [] : navigator.languages ?? []);
 }
 
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {

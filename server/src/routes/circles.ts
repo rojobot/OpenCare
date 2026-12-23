@@ -8,6 +8,7 @@ import { langFromRequest, t } from '../lib/i18n';
 import { profileUpdate, canEditMemberProfile } from '../lib/profile';
 import type { Membership } from '../lib/resetRelay';
 import { withPublicSettings, validateSettingsPatch, mergeCircleSettings, inheritedSettings } from '../lib/circleSettings';
+import { regionDefaults } from '../lib/regionDefaults';
 
 const router = Router();
 
@@ -87,8 +88,9 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         // same country, so the defaults (EUR, metric, Monday) would only have to
         // be set again by hand.
         let householdId: string | null = null;
-        let currency: string | null = null;
-        let settings: Record<string, unknown> = {};
+        const region = regionDefaults();
+        let currency: string | null = region?.currency ?? null;
+        let settings: Record<string, unknown> = { ...region?.settings };
         if (linkCircleId) {
             const linkResult = await client.query(
                 `SELECT c.household_id, c.currency, c.settings, m.role
