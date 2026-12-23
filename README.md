@@ -20,6 +20,8 @@
   <p><em>The demo runs entirely in your browser with sample data. Nothing is saved, nothing is sent anywhere.</em></p>
 </div>
 
+> **Family Assistant branch.** This is a changed version of OpenCare. Sign-in uses Google, Apple or Microsoft. See [what this branch changes](docs/BRANCH_DIFFERENCES.md).
+
 ---
 
 OpenCare is a **self-hosted alternative to caregiver apps like Jointly or CaringBridge**: a care

@@ -687,6 +687,53 @@ CREATE TABLE integrations (
 );
 CREATE INDEX idx_integrations_circle ON integrations(circle_id);
 
+-- Sign-in with Google, Apple or Microsoft: which outside identity opens which account.
+CREATE TABLE user_identities (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    provider VARCHAR(20) NOT NULL,
+    subject VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (provider, subject),
+    UNIQUE (user_id, provider)
+);
+
+-- One sign-in attempt, from leaving for the provider to coming back (minutes, single use).
+CREATE TABLE oauth_flows (
+    state_hash CHAR(64) PRIMARY KEY,
+    provider VARCHAR(20) NOT NULL,
+    purpose VARCHAR(20) NOT NULL,
+    nonce TEXT NOT NULL,
+    verifier TEXT NOT NULL,
+    secret_hash CHAR(64) NOT NULL,
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    circle_id UUID REFERENCES care_circles(id) ON DELETE CASCADE,
+    invite_token TEXT,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+-- The provider's checked answer, waiting for the page to collect it (minutes, single use).
+CREATE TABLE oauth_handoffs (
+    code_hash CHAR(64) PRIMARY KEY,
+    secret_hash CHAR(64) NOT NULL,
+    purpose VARCHAR(20) NOT NULL,
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    circle_id UUID REFERENCES care_circles(id) ON DELETE CASCADE,
+    encrypted_payload TEXT NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+-- The one outside account whose calendar, tasks, contacts and mail a circle uses.
+CREATE TABLE household_accounts (
+    circle_id UUID PRIMARY KEY REFERENCES care_circles(id) ON DELETE CASCADE,
+    provider VARCHAR(20) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    features TEXT[] NOT NULL,
+    encrypted_credentials TEXT NOT NULL,
+    connected_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    connected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- ============================================================
 -- Infra par utilisateur: notifications, push
 -- ============================================================

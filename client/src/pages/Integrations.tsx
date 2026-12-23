@@ -11,6 +11,7 @@ import { intlLocale } from '../i18n/format';
 import { useCircle } from '../contexts/CircleContext';
 import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import HeatwaveSection from '../components/app/HeatwaveSection';
+import HouseholdAccountSection from '../components/app/HouseholdAccountSection';
 
 // Brand SVG icons (Simple Icons paths, viewBox 0 0 24 24)
 const BRAND_SVG: Record<string, { path: string; hex: string }> = {
@@ -597,6 +598,9 @@ const Integrations: React.FC = () => {
                     {t('integrations:subtitle')}
                 </p>
             </div>
+
+            {/* Compte du foyer: agenda, taches, contacts et e-mails */}
+            <HouseholdAccountSection />
 
             {activeCatalog.length > 0 && (
                 <section>

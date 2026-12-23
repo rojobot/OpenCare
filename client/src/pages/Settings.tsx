@@ -28,6 +28,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import KioskDevicesCard from '../components/app/KioskDevicesCard';
 import EscalationCard from '../components/app/EscalationCard';
 import RegionSettingsCard from '../components/app/RegionSettingsCard';
+import SignInMethodsCard from '../components/app/SignInMethodsCard';
 import { refreshAiStatus } from '../lib/aiStatus';
 import { avatarDataUrl } from '../lib/avatar';
 import { aiErrorKey } from '../components/app/MagicInput';
@@ -673,6 +674,9 @@ const Settings: React.FC = () => {
 
             {/* Langue et region : langue (chacun), unites et premier jour de la semaine (admins) */}
             <RegionSettingsCard />
+
+            {/* Google, Apple, Microsoft */}
+            <SignInMethodsCard />
 
             {/* Theme */}
             <Card>

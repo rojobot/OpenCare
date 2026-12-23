@@ -1,0 +1,38 @@
+{
+  "continueWith": "Continue with {{provider}}",
+  "or": "or",
+  "finishing": "Signing you in...",
+  "signIn": {
+    "title": "Ways to sign in",
+    "intro": "Sign in with one of these accounts. OpenCare only learns your name and email address.",
+    "linked": "{{provider}} is linked",
+    "add": "Link {{provider}}"
+  },
+  "household": {
+    "title": "Household account",
+    "intro": "One account for the home, connected once, for everything below. Family members' own accounts are never read.",
+    "connect": "Connect {{provider}}",
+    "disconnect": "Disconnect",
+    "confirmDisconnect": "Disconnect the household account? OpenCare will forget it.",
+    "notOffered": "not offered by Apple"
+  },
+  "features": {
+    "calendar": "Calendar: read and add events",
+    "tasks": "Tasks: read and add",
+    "contacts": "Contacts: read",
+    "mail_read": "Email: read",
+    "mail_send": "Email: send"
+  },
+  "apple": {
+    "explain": "Apple has no approval screen for calendar, contacts and email. It uses an app-specific password instead, which you can cancel at any time.",
+    "how": "At account.apple.com, open Sign-In and Security, then App-Specific Passwords, and create one for OpenCare. Never enter your normal Apple password here.",
+    "email": "iCloud email address",
+    "password": "App-specific password"
+  },
+  "errors": {
+    "cancelled": "The sign-in was cancelled.",
+    "expired": "This attempt has expired. Please try again.",
+    "provider": "The provider's answer could not be used. Please try again.",
+    "no_email": "This account did not give a verified email address."
+  }
+}

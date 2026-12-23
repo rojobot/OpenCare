@@ -1,0 +1,38 @@
+{
+  "continueWith": "Continuer avec {{provider}}",
+  "or": "ou",
+  "finishing": "Connexion en cours...",
+  "signIn": {
+    "title": "Moyens de connexion",
+    "intro": "Connectez-vous avec l'un de ces comptes. OpenCare n'apprend que votre nom et votre adresse e-mail.",
+    "linked": "{{provider}} est associé",
+    "add": "Associer {{provider}}"
+  },
+  "household": {
+    "title": "Compte du foyer",
+    "intro": "Un seul compte pour la maison, connecté une fois, pour tout ce qui suit. Les comptes personnels des proches ne sont jamais lus.",
+    "connect": "Connecter {{provider}}",
+    "disconnect": "Déconnecter",
+    "confirmDisconnect": "Déconnecter le compte du foyer ? OpenCare l'oubliera.",
+    "notOffered": "non proposé par Apple"
+  },
+  "features": {
+    "calendar": "Agenda : lire et ajouter des événements",
+    "tasks": "Tâches : lire et ajouter",
+    "contacts": "Contacts : lire",
+    "mail_read": "E-mails : lire",
+    "mail_send": "E-mails : envoyer"
+  },
+  "apple": {
+    "explain": "Apple n'a pas d'écran d'autorisation pour l'agenda, les contacts et les e-mails. Il faut un mot de passe pour application, que vous pouvez annuler à tout moment.",
+    "how": "Sur account.apple.com, ouvrez Connexion et sécurité, puis Mots de passe pour application, et créez-en un pour OpenCare. Ne saisissez jamais ici votre mot de passe Apple habituel.",
+    "email": "Adresse e-mail iCloud",
+    "password": "Mot de passe pour application"
+  },
+  "errors": {
+    "cancelled": "La connexion a été annulée.",
+    "expired": "Cette tentative a expiré. Veuillez réessayer.",
+    "provider": "La réponse du fournisseur n'a pas pu être utilisée. Veuillez réessayer.",
+    "no_email": "Ce compte n'a pas donné d'adresse e-mail vérifiée."
+  }
+}

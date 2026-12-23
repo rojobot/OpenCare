@@ -1,0 +1,38 @@
+{
+  "continueWith": "Weiter mit {{provider}}",
+  "or": "oder",
+  "finishing": "Sie werden angemeldet...",
+  "signIn": {
+    "title": "Anmeldemethoden",
+    "intro": "Melden Sie sich mit einem dieser Konten an. OpenCare erfährt nur Ihren Namen und Ihre E-Mail-Adresse.",
+    "linked": "{{provider}} ist verknüpft",
+    "add": "{{provider}} verknüpfen"
+  },
+  "household": {
+    "title": "Haushaltskonto",
+    "intro": "Ein Konto für den Haushalt, einmal verbunden, für alles Folgende. Die eigenen Konten der Angehörigen werden nie gelesen.",
+    "connect": "{{provider}} verbinden",
+    "disconnect": "Trennen",
+    "confirmDisconnect": "Haushaltskonto trennen? OpenCare vergisst es dann.",
+    "notOffered": "von Apple nicht angeboten"
+  },
+  "features": {
+    "calendar": "Kalender: Termine lesen und hinzufügen",
+    "tasks": "Aufgaben: lesen und hinzufügen",
+    "contacts": "Kontakte: lesen",
+    "mail_read": "E-Mails: lesen",
+    "mail_send": "E-Mails: senden"
+  },
+  "apple": {
+    "explain": "Apple bietet für Kalender, Kontakte und E-Mails keine Freigabeseite. Stattdessen braucht es ein app-spezifisches Passwort, das Sie jederzeit widerrufen können.",
+    "how": "Öffnen Sie auf account.apple.com «Anmeldung und Sicherheit», dann «App-spezifische Passwörter», und erstellen Sie eines für OpenCare. Geben Sie hier nie Ihr normales Apple-Passwort ein.",
+    "email": "iCloud-E-Mail-Adresse",
+    "password": "App-spezifisches Passwort"
+  },
+  "errors": {
+    "cancelled": "Die Anmeldung wurde abgebrochen.",
+    "expired": "Dieser Versuch ist abgelaufen. Bitte versuchen Sie es erneut.",
+    "provider": "Die Antwort des Anbieters konnte nicht verwendet werden. Bitte versuchen Sie es erneut.",
+    "no_email": "Dieses Konto hat keine bestätigte E-Mail-Adresse übermittelt."
+  }
+}

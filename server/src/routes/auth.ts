@@ -5,6 +5,7 @@ import { authMiddleware, AuthRequest, generateToken } from '../middleware/auth';
 import { normalizeEmail } from '../lib/normalize';
 import { langFromRequest, t } from '../lib/i18n';
 import { profileUpdate } from '../lib/profile';
+import { passwordLoginEnabled } from '../lib/oauth/providers';
 
 const router = Router();
 
@@ -47,6 +48,9 @@ router.get('/me', authMiddleware, async (req: AuthRequest, res) => {
 router.post('/register', async (req, res) => {
     const lang = langFromRequest(req);
     try {
+        if (!passwordLoginEnabled()) {
+            return res.status(403).json({ success: false, error: t(lang, 'oauth.passwordOff') });
+        }
         const { email, password, name, inviteToken } = req.body;
         const normalizedEmail = typeof email === 'string' ? normalizeEmail(email) : '';
         const cleanedName = typeof name === 'string' ? name.trim() : '';
@@ -131,6 +135,9 @@ router.post('/register', async (req, res) => {
 // Login
 router.post('/login', async (req, res) => {
     try {
+        if (!passwordLoginEnabled()) {
+            return res.status(403).json({ success: false, error: t(langFromRequest(req), 'oauth.passwordOff') });
+        }
         const { email, password } = req.body;
         const normalizedEmail = typeof email === 'string' ? normalizeEmail(email) : '';
 

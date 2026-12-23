@@ -9,6 +9,8 @@ import { Input } from '../components/ui/Input';
 import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
 import { HeartHandshake, Sun, Moon, AlertCircle } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
+import ProviderButton from '../components/app/ProviderButton';
+import { beginOAuth, PROVIDER_NAMES, takeOAuthReturn, type OAuthProvider } from '../lib/oauth';
 
 // Public preview of an invite, used for the "you will join X's circle" banner.
 interface InviteInfo {
@@ -19,8 +21,8 @@ interface InviteInfo {
 }
 
 const Login: React.FC = () => {
-    const { t } = useTranslation(['auth', 'common', 'nav']);
-    const { login, register } = useAuth();
+    const { t } = useTranslation(['auth', 'common', 'nav', 'account']);
+    const { login, register, completeOAuth } = useAuth();
     const { actualTheme, setTheme } = useTheme();
     const navigate = useNavigate();
     const registrationEnabled = import.meta.env.VITE_REGISTRATION_ENABLED !== 'false';
@@ -33,6 +35,48 @@ const Login: React.FC = () => {
     const [inviteToken, setInviteToken] = useState<string | null>(null);
     const [inviteInfo, setInviteInfo] = useState<InviteInfo | null>(null);
     const [inviteInvalid, setInviteInvalid] = useState(false);
+    // Null until the server has answered. On failure, passwords stay offered:
+    // the server still has the last word.
+    const [methods, setMethods] = useState<{ providers: OAuthProvider[]; password: boolean } | null>(null);
+    const [finishing, setFinishing] = useState(false);
+
+    useEffect(() => {
+        api.get<{ success: boolean; data?: { providers?: OAuthProvider[]; password?: boolean } }>('/api/auth/oauth/providers')
+            .then((res) => setMethods({ providers: res.data?.providers ?? [], password: res.data?.password !== false }))
+            .catch(() => setMethods({ providers: [], password: true }));
+    }, []);
+
+    // Back from Google, Apple or Microsoft.
+    useEffect(() => {
+        const answer = takeOAuthReturn('signin');
+        if (!answer) return;
+        if ('error' in answer) {
+            setError(t(`account:errors.${answer.error}`));
+            return;
+        }
+        setFinishing(true);
+        completeOAuth(answer.code, answer.secret)
+            .then((created) => {
+                // A new account has already joined through its invitation. An
+                // existing one stays on /join, which accepts it.
+                if (created) navigate('/', { replace: true });
+            })
+            .catch((err: unknown) => setError(err instanceof Error ? err.message : t('common:states.error')))
+            .finally(() => setFinishing(false));
+        // Once, on arrival: the answer in the address can only be read one time.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const handleProvider = async (provider: OAuthProvider) => {
+        setError('');
+        setLoading(true);
+        try {
+            await beginOAuth('signin', provider, inviteToken);
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : t('common:states.error'));
+            setLoading(false);
+        }
+    };
 
     // Detect an invite token in the URL (?invite=... or ?token=..., the latter
     // being the /join link format) and auto-switch to registration mode.
@@ -145,6 +189,37 @@ const Login: React.FC = () => {
                         </div>
                     )}
 
+                    {finishing && <p role="status" className="text-center text-body-sm text-muted-foreground">{t('account:finishing')}</p>}
+
+                    {!finishing && methods && methods.providers.length > 0 && (
+                        <div className="space-y-3">
+                            {methods.providers.map((provider) => (
+                                <ProviderButton
+                                    key={provider}
+                                    provider={provider}
+                                    label={t('account:continueWith', { provider: PROVIDER_NAMES[provider] })}
+                                    onClick={() => void handleProvider(provider)}
+                                    disabled={loading}
+                                />
+                            ))}
+                        </div>
+                    )}
+
+                    {!finishing && methods?.password && methods.providers.length > 0 && (
+                        <div className="flex items-center gap-3 text-caption text-muted-foreground">
+                            <span className="h-px flex-1 bg-border" />
+                            {t('account:or')}
+                            <span className="h-px flex-1 bg-border" />
+                        </div>
+                    )}
+
+                    {error && (
+                        <div role="alert" className="p-3 rounded-input bg-destructive/10 border border-destructive/20 animate-accordion-down">
+                            <p className="text-label-sm text-destructive font-medium text-center">{error}</p>
+                        </div>
+                    )}
+
+                    {!finishing && methods?.password && (
                     <form onSubmit={handleSubmit} className="space-y-5">
                         {!isLogin && (
                             <div className="space-y-1.5">
@@ -192,12 +267,6 @@ const Login: React.FC = () => {
                             )}
                         </div>
 
-                        {error && (
-                            <div className="p-3 rounded-input bg-destructive/10 border border-destructive/20 animate-accordion-down">
-                                <p className="text-label-sm text-destructive font-medium text-center">{error}</p>
-                            </div>
-                        )}
-
                         <Button
                             type="submit"
                             disabled={loading}
@@ -216,8 +285,9 @@ const Login: React.FC = () => {
                             )}
                         </Button>
                     </form>
+                    )}
 
-                    {registrationEnabled && (
+                    {registrationEnabled && !finishing && methods?.password && (
                         <div className="mt-8 text-center pt-2 border-t border-border">
                             <button
                                 onClick={() => {

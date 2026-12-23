@@ -17,6 +17,8 @@ interface AuthContextType {
     loading: boolean;
     login: (email: string, password: string) => Promise<void>;
     register: (email: string, password: string, name: string, inviteToken?: string) => Promise<void>;
+    /** Finishes a Google, Apple or Microsoft sign-in; true when it created the account. */
+    completeOAuth: (code: string, secret: string) => Promise<boolean>;
     refreshToken: () => Promise<void>;
     logout: () => void;
     isAuthenticated: boolean;
@@ -108,6 +110,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
     };
 
+    const completeOAuth = async (code: string, secret: string) => {
+        const { data } = await api.post<{ success: boolean; data: { user: User; token: string; created: boolean } }>(
+            '/api/auth/oauth/exchange',
+            { code, secret }
+        );
+        api.setToken(data.token);
+        setUser(data.user);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        applyServerLanguage(data.user.language);
+        return data.created;
+    };
+
     const refreshToken = async () => {
         const response = await api.refreshToken();
         if (response.success && response.user) {
@@ -141,6 +155,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 loading,
                 login,
                 register,
+                completeOAuth,
                 refreshToken,
                 logout,
                 isAuthenticated: !!user,
