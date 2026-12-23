@@ -4,7 +4,7 @@ import { BellRing, CalendarDays, Check, CircleCheck, StickyNote, UserRound, Uten
 import { formatClock, intlLocale } from '../../i18n/format';
 import { formatVital, type UnitSystem } from '../../lib/units';
 import { nextThing, partOfDay, readTitle, type BookEvent, type DayItem } from '../../lib/dayBook';
-import { firstName, itemName, OfflineLine, sameDay, u, usePages, weatherKey, weekday, WeatherIcon, type PageProps } from './shared';
+import { firstName, itemName, OfflineLine, sameDay, u, usePages, useUpright, weatherKey, weekday, WeatherIcon, type PageProps } from './shared';
 
 interface TodayProps extends PageProps {
     items: DayItem[];
@@ -31,7 +31,7 @@ const TodayPage: React.FC<TodayProps> = ({ data, now, weather, offlineSince, ite
             return { key: `u-${e.id}-${e.start_time}`, icon: CalendarDays, bold: `${weekday(at)} ${formatClock(at)}`, text: e.title };
         }),
     ];
-    const rowPages = usePages(rows, 3);
+    const rowPages = usePages(rows, useUpright() ? 2 : 3);
     // Done items leave the first page as soon as the list is too long for it.
     const fits = items.length <= 5;
     const dayPages = usePages(fits ? items : [...items.filter((i) => i.state !== 'done'), ...items.filter((i) => i.state === 'done')], 5);

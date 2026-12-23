@@ -36,7 +36,7 @@ router.put('/:id/refill-info', ...guard, async (req: CircleRequest, res: Respons
             'UPDATE medications SET refills_left = $3, prescription_ends = $4, pharmacy = $5 WHERE id = $1 AND circle_id = $2 RETURNING *',
             [req.params.id, req.circleId, refills, ends, pharmacy?.trim().slice(0, 100) || null]
         );
-        return await done(req, res, rows[0], 'updated');
+        return await done(req, res, rows[0], 'refills');
     } catch (error) {
         return failed(res, error);
     }

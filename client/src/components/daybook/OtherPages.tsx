@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronLeft, ChevronRight, Clock, FileHeart, Hand, Moon, Phone, Plus, RadioTower, ShoppingBasket, StickyNote, Sun, Sunset, TriangleAlert, UserRound, Volume2 } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Clock, FileHeart, Hand, Moon, Phone, Plus, RadioTower, ShoppingBasket, Stethoscope, StickyNote, Sun, Sunset, TriangleAlert, UserRound, Volume2 } from 'lucide-react';
 import { formatClock, intlLocale } from '../../i18n/format';
 import { formatAmount } from '../../lib/medications';
 import { formatVital, type UnitSystem } from '../../lib/units';
-import { packPages, pillPeriod, readTitle, type BookPerson, type BookShoppingItem, type PillPeriod } from '../../lib/dayBook';
+import { packPages, pillPeriod, readTitle, type BookPerson, type BookShoppingItem, type BookVisit, type PillPeriod } from '../../lib/dayBook';
 import { dayMonth, firstName, medicineName, OfflineLine, PageHead, sameDay, u, usePages, useUpright, weekday, type PageProps } from './shared';
 
 /** Height of a medicine line in drawing pixels: its words wrap, they are never shortened. */
@@ -145,17 +145,22 @@ interface NotesProps extends PageProps {
     onAdd: (name: string) => Promise<{ id: string; already: boolean } | null>;
     onUndoAdd: (id: string) => Promise<void>;
     onTick: (item: BookShoppingItem) => void;
+    onShare: (visitId: string, section: string, hidden: boolean) => void;
 }
 export const NotesPage: React.FC<NotesProps> = (props) => {
     const { t } = useTranslation('daybook');
     const { shown, more } = usePages(props.data.notes, 4);
+    const [doctor, setDoctor] = useState(false);
+    const { visit } = props.data;
     if (props.shopping) return <ShoppingPage {...props} />;
+    if (doctor && visit) return <DoctorPage {...props} visit={visit} onBack={() => setDoctor(false)} />;
     return (
         <>
             <PageHead {...props} />
             <div className="db-title">
                 <h1>{t('daybook:notes.title')}</h1>
                 <p>{t('daybook:notes.subtitle')}</p>
+                {visit && <button type="button" className="db-btn" onClick={() => setDoctor(true)}><Stethoscope style={u(38)} aria-hidden="true" />{t('daybook:doctor.button')}</button>}
                 <button type="button" className="db-btn" onClick={() => props.onShopping(true)}><ShoppingBasket style={u(38)} aria-hidden="true" />{t('daybook:notes.shopping')}</button>
             </div>
             <div className="db-notes">
@@ -173,6 +178,46 @@ export const NotesPage: React.FC<NotesProps> = (props) => {
                     <Volume2 style={u(38)} aria-hidden="true" />{t('daybook:notes.read')}
                 </button>
             )}
+        </>
+    );
+};
+
+/** The next doctor visit: the questions to bring, and the resident's own say over what is shared. */
+const DoctorPage: React.FC<NotesProps & { visit: BookVisit; onBack: () => void }> = (props) => {
+    const { t } = useTranslation('daybook');
+    const { visit } = props;
+    const { shown, more } = usePages(visit.items, useUpright() ? 3 : 4);
+    const at = new Date(visit.visit_at);
+    return (
+        <>
+            <PageHead {...props} />
+            <div className="db-title">
+                <button type="button" className="db-btn" onClick={props.onBack}><ChevronLeft style={u(36)} aria-hidden="true" />{t('daybook:doctor.back')}</button>
+                <h1>{t('daybook:doctor.title')}</h1>
+            </div>
+            <p><b>{t('daybook:doctor.subtitle', { name: visit.clinician, date: `${weekday(at)} ${dayMonth(at)}`, time: formatClock(at) })}</b></p>
+            <div className="db-cols">
+                <div className="db-side">
+                    {visit.items.length === 0 && <p>{t('daybook:doctor.none')}</p>}
+                    {shown.map((text, i) => <div key={i} className="db-card db-note" style={{ flex: 'none', minHeight: 'calc(76 * var(--u))' }}><p>{text}</p></div>)}
+                    {more}
+                    {visit.items.length > 0 && <button type="button" className="db-btn blue" onClick={() => props.say(visit.items.join('. '))}><Volume2 style={u(38)} aria-hidden="true" />{t('daybook:doctor.read')}</button>}
+                </div>
+                <div>
+                    <p className="db-list-title">{t('daybook:doctor.share')}</p>
+                    {visit.sections.map((section) => {
+                        const hidden = visit.hidden.includes(section);
+                        return (
+                            <button key={section} type="button" role="checkbox" aria-checked={!hidden} className="db-check" data-state={hidden ? 'todo' : 'done'} onClick={() => props.onShare(visit.id, section, !hidden)}>
+                                <span className="db-box">{!hidden && <Check style={u(36)} strokeWidth={4} aria-hidden="true" />}</span>
+                                <span className="name">{t(`daybook:doctor.sections.${section}`)}</span>
+                                <span className="when">{t(hidden ? 'daybook:doctor.out' : 'daybook:doctor.in')}</span>
+                            </button>
+                        );
+                    })}
+                    <p style={{ marginTop: 'calc(12 * var(--u))' }}>{t('daybook:doctor.hint')}</p>
+                </div>
+            </div>
         </>
     );
 };

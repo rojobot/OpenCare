@@ -7,6 +7,8 @@ import { logChange, type ChangeSource } from '../lib/changeLog';
 import { applyIntakeStatus, fetchIntakeForUpdate } from '../lib/intakes';
 import { loadDayBook, ROUTINE_CATEGORY, tickedAt } from '../lib/dayBook';
 import { answerCheckin } from '../lib/dayWatch';
+import { RESIDENT_SECTIONS } from '../lib/doctorVisits';
+import { resolveTargets } from '../lib/escalation';
 import { createNotification } from '../lib/notifications';
 import { pick, pickLang } from '../lib/i18n';
 import { isReply, loadPhoto, type TabletReply } from '../lib/tabletMessages';
@@ -168,6 +170,35 @@ router.post('/checkin', kioskOrMember(), allowDeviceOr(...WRITERS), async (req: 
         return saved ? res.json({ success: true }) : res.status(404).json({ success: false, error: 'No open question' });
     } catch (error) {
         return fail(res, 'check-in', error);
+    }
+});
+
+// ── The resident's say over what goes to the doctor ──
+router.put('/visit/:id', kioskOrMember(), allowDeviceOr(...WRITERS), async (req: KioskRequest, res: Response) => {
+    const { section, hidden } = req.body ?? {};
+    if (!UUID_RE.test(String(req.params.id)) || !(RESIDENT_SECTIONS as unknown[]).includes(section) || typeof hidden !== 'boolean') return res.status(400).json({ success: false, error: 'Invalid request' });
+    try {
+        const { rows } = await query(
+            `UPDATE doctor_visits SET held_back = CASE WHEN $4 THEN (held_back - $3::text) || to_jsonb($3::text) ELSE held_back - $3::text END,
+                 status = 'draft', approved_by = NULL, approved_at = NULL
+             WHERE id = $1 AND circle_id = $2 RETURNING clinician, (SELECT first_name FROM care_recipients r WHERE r.circle_id = $2) AS first_name`,
+            [req.params.id, req.circleId, section, hidden]
+        );
+        if (!rows[0]) return res.status(404).json({ success: false, error: 'Visit not found' });
+        for (const target of await resolveTargets(req.circleId!, [], ['admin', 'family'])) {
+            await createNotification({
+                userId: target.user_id, circleId: req.circleId, type: 'visit_changed', relatedId: String(req.params.id), url: `/doctor-visits?visit=${req.params.id}`, tag: `visit-${req.params.id}`,
+                title: rows[0].clinician,
+                message: `${rows[0].first_name ?? ''} ${pick(pickLang(target.language), {
+                    fr: 'a changé ce qui peut être dit au médecin. Relisez le résumé.', en: 'changed what may be shared with the doctor. Please check the summary again.',
+                    es: 'ha cambiado lo que se puede contar al médico. Revise el resumen.', de: 'hat geändert, was die Arztpraxis erfahren darf. Bitte prüfen Sie die Zusammenfassung.',
+                })}`.trim(),
+            });
+        }
+        await broadcastToCircle(req.circleId!, { type: 'update', entity: 'events', action: 'updated' });
+        return res.json({ success: true });
+    } catch (error) {
+        return fail(res, 'visit', error);
     }
 });
 

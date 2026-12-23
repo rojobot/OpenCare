@@ -17,12 +17,15 @@ import {
     detectIntent,
     hasDistressSignal,
     answerIntent,
+    doctorQuestion,
     hasPaid,
+    wantsDoctorQuestions,
     buildTodayFacts,
     capabilitiesReply,
     distressHint,
     type CompanionIntent,
 } from '../lib/companionAnswers';
+import { addResidentQuestion, residentQuestions } from '../lib/doctorVisits';
 import { createNotification } from '../lib/notifications';
 import { broadcastToCircle } from '../lib/broadcaster';
 import { isGerman, langFromRequest, pick, pickLang, type Lang } from '../lib/i18n';
@@ -169,6 +172,18 @@ router.post('/message', allowDeviceOr(...JOURNAL_WRITER_ROLES), async (req: Kios
         const facts = { ...snapshot, recipientFirstName };
 
         const lastUser = messages[messages.length - 1].content;
+        // Questions kept for the doctor, in the person's own words.
+        const toAsk = doctorQuestion(lastUser);
+        if (toAsk || wantsDoctorQuestions(lastUser)) {
+            if (toAsk) await addResidentQuestion(circleId, recipientFirstName || 'Kiosk', toAsk);
+            const list = toAsk ? [] : await residentQuestions(circleId);
+            const kept = toAsk
+                ? pick(language, { fr: `C'est noté pour le médecin : ${toAsk}.`, en: `I've noted that for the doctor: ${toAsk}.`, es: `Lo he apuntado para el médico: ${toAsk}.`, de: `Ich habe das für die Arztpraxis notiert: ${toAsk}.` })
+                : list.length
+                    ? pick(language, { fr: `À demander au médecin : ${list.join('. ')}.`, en: `To ask the doctor: ${list.join('. ')}.`, es: `Para preguntar al médico: ${list.join('. ')}.`, de: `Für die Arztpraxis: ${list.join('. ')}.` })
+                    : pick(language, { fr: "Il n'y a rien de noté pour le médecin.", en: 'Nothing is noted for the doctor.', es: 'No hay nada apuntado para el médico.', de: 'Es ist nichts für die Arztpraxis notiert.' });
+            return res.json({ success: true, data: { reply: kept, flagged: false, source: 'facts', intent: 'appointments' } });
+        }
         const intent: CompanionIntent | null = detectIntent(lastUser);
         const distress = hasDistressSignal(lastUser);
         const aiReady = Boolean(row && row.model && row.enabled && row.companion_enabled);

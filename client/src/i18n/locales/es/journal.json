@@ -114,6 +114,7 @@
             "archived": "Medicamento archivado: {{title}}",
             "reactivated": "Medicamento reactivado: {{title}}",
             "stock": "Stock actualizado: {{title}}, quedan {{stock}}",
+            "refills": "Renovaciones actualizadas: {{title}}",
             "deleted": "Medicamento eliminado: {{title}}"
         },
         "prescriptions": {

@@ -175,7 +175,7 @@
     "evening": "Guten Abend, {{name}}.",
     "night": "Guten Abend, {{name}}.",
     "next": "{{what}} um {{time}}.",
-    "late": "{{what}} war um {{time}}. Ist es erledigt?",
+    "late": "{{what}}, um {{time}}. Ist es erledigt?",
     "clear": "Heute gibt es nichts mehr zu tun.",
     "people": "Mit wem möchten Sie sprechen?",
     "health": "Das sind Ihre Medikamente, so wie Ihre Familie sie eingetragen hat.",
@@ -222,5 +222,23 @@
     "not_good": "Nicht so gut",
     "fine_reply": "Das freut mich. Einen schönen Tag.",
     "not_good_reply": "Ich habe es Ihrer Familie gesagt. Wenn Sie jetzt Hilfe brauchen, tippen Sie auf den roten Knopf."
+  },
+  "doctor": {
+    "button": "Für die Arztpraxis",
+    "title": "Für die Arztpraxis",
+    "subtitle": "{{name}}, {{date}} um {{time}}",
+    "none": "Noch keine Fragen. Sagen Sie mir: Erinnere mich, den Arzt zu fragen...",
+    "read": "Meine Fragen vorlesen",
+    "share": "Was die Arztpraxis sehen darf",
+    "hint": "Berühren Sie eine Zeile, um sie für sich zu behalten. Ihre Familie erfährt es.",
+    "in": "Darf sehen",
+    "out": "Behalte ich",
+    "sections": {
+      "checkins": "Meine Antworten am Morgen",
+      "help": "Wenn ich Hilfe rief",
+      "vitals": "Meine Messwerte",
+      "routine": "Mein Tagesablauf"
+    },
+    "back": "Notizen"
   }
 }

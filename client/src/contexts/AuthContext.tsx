@@ -131,6 +131,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
 
     const logout = () => {
+        // The server forgets this device too. Without internet the token is still gone from here.
+        api.post('/api/auth/logout', {}).catch(() => undefined);
         api.logout();
         setUser(null);
         localStorage.removeItem('user');

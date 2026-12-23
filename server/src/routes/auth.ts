@@ -5,6 +5,7 @@ import { authMiddleware, AuthRequest, generateToken } from '../middleware/auth';
 import { normalizeEmail } from '../lib/normalize';
 import { langFromRequest, t } from '../lib/i18n';
 import { profileUpdate } from '../lib/profile';
+import { endSession, openSession } from '../lib/sessions';
 import { passwordLoginEnabled } from '../lib/oauth/providers';
 
 const router = Router();
@@ -124,7 +125,7 @@ router.post('/register', async (req, res) => {
             await query("UPDATE circle_invites SET status = 'accepted' WHERE id = $1", [invite.id]);
         }
 
-        const token = generateToken(user.id);
+        const token = await openSession(req, user.id);
         res.json({ success: true, data: { user, token } });
     } catch (error) {
         console.error('Register error:', error);
@@ -160,7 +161,7 @@ router.post('/login', async (req, res) => {
             return res.status(401).json({ success: false, error: 'Invalid credentials' });
         }
 
-        const token = generateToken(user.id);
+        const token = await openSession(req, user.id);
 
         res.json({
             success: true,
@@ -183,6 +184,17 @@ router.post('/login', async (req, res) => {
     }
 });
 
+// Signing out ends the session on the server too, not only on this device.
+router.post('/logout', authMiddleware, async (req: AuthRequest, res) => {
+    try {
+        if (req.sessionId) await endSession(req.sessionId);
+        return res.json({ success: true });
+    } catch (error) {
+        console.error('Logout error:', error);
+        return res.status(500).json({ success: false, error: 'Internal server error' });
+    }
+});
+
 // Refresh the JWT (kept for client compatibility; memberships are resolved per request)
 router.post('/refresh', authMiddleware, async (req: AuthRequest, res) => {
     try {
@@ -194,7 +206,7 @@ router.post('/refresh', authMiddleware, async (req: AuthRequest, res) => {
             return res.status(404).json({ success: false, error: 'User not found' });
         }
 
-        const token = generateToken(result.rows[0].id);
+        const token = generateToken(result.rows[0].id, req.sessionId);
         return res.json({ success: true, data: { token, user: result.rows[0] } });
     } catch (error) {
         console.error('Refresh token error:', error);

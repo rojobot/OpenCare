@@ -1,5 +1,6 @@
 import { query } from '../db';
 import { openCheckin } from './dayWatch';
+import { visitForTablet } from './doctorVisits';
 import { messagesForTablet } from './tabletMessages';
 import { expandEventOccurrences, toLocalISO } from '../routes/events';
 
@@ -118,7 +119,8 @@ export async function loadDayBook(circleId: string, now: Date = new Date()) {
     );
     const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const to = new Date(from.getTime() + UPCOMING_DAYS * DAY_MS);
-    const [checkin, family, routine, events, recipient, medicines, vitals, notes, shopping, members, contacts] = await Promise.all([
+    const [visit, checkin, family, routine, events, recipient, medicines, vitals, notes, shopping, members, contacts] = await Promise.all([
+        visitForTablet(circleId),
         openCheckin(circleId),
         messagesForTablet(circleId),
         query('SELECT id, title, frequency, due_date, time_of_day, is_completed, completed_at, created_at FROM tasks WHERE circle_id = $1 AND category = $2 ORDER BY time_of_day NULLS LAST, created_at', [circleId, ROUTINE_CATEGORY]),
@@ -175,6 +177,7 @@ export async function loadDayBook(circleId: string, now: Date = new Date()) {
     ).sort((a, b) => a.start_time.localeCompare(b.start_time)).slice(0, 10);
 
     return {
+        visit,
         checkin,
         ...family,
         routine: routineForDay(routine.rows as RoutineRow[], now),

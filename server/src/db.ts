@@ -458,6 +458,44 @@ export const runMigrations = async () => {
         );`,
         `ALTER TABLE medications ADD COLUMN IF NOT EXISTS refills_left INTEGER, ADD COLUMN IF NOT EXISTS prescription_ends DATE,
             ADD COLUMN IF NOT EXISTS pharmacy VARCHAR(100), ADD COLUMN IF NOT EXISTS last_filled DATE, ADD COLUMN IF NOT EXISTS refill_told VARCHAR(20);`,
+        `ALTER TABLE care_recipients ADD COLUMN IF NOT EXISTS visit_consent_by VARCHAR(100), ADD COLUMN IF NOT EXISTS visit_consent_at TIMESTAMP;`,
+        `CREATE TABLE IF NOT EXISTS doctor_visits (
+            id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+            circle_id UUID NOT NULL REFERENCES care_circles(id) ON DELETE CASCADE,
+            event_id UUID REFERENCES events(id) ON DELETE SET NULL,
+            clinician VARCHAR(255) NOT NULL,
+            visit_at TIMESTAMP NOT NULL,
+            since DATE NOT NULL,
+            hidden JSONB NOT NULL DEFAULT '[]',
+            held_back JSONB NOT NULL DEFAULT '[]',
+            status VARCHAR(10) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'approved')),
+            approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+            approved_at TIMESTAMP,
+            shared_at TIMESTAMP,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (circle_id, event_id, visit_at)
+        );`,
+        `CREATE TABLE IF NOT EXISTS visit_items (
+            id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+            circle_id UUID NOT NULL REFERENCES care_circles(id) ON DELETE CASCADE,
+            visit_id UUID REFERENCES doctor_visits(id) ON DELETE CASCADE,
+            kind VARCHAR(10) NOT NULL CHECK (kind IN ('question', 'resident')),
+            text VARCHAR(500) NOT NULL,
+            done BOOLEAN NOT NULL DEFAULT FALSE,
+            author_name VARCHAR(100),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );`,
+        `CREATE INDEX IF NOT EXISTS idx_visit_items_visit ON visit_items(visit_id);`,
+        `CREATE TABLE IF NOT EXISTS user_sessions (
+            id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+            user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            device VARCHAR(60) NOT NULL DEFAULT '',
+            device_key CHAR(64),
+            last_used_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            revoked_at TIMESTAMP,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );`,
+        `CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id);`,
         // Sign-in with Google, Apple or Microsoft: which outside identity opens which account.
         `CREATE TABLE IF NOT EXISTS user_identities (
             id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

@@ -1,0 +1,23 @@
+{
+  "title": "Qui est là",
+  "intro": "Qui utilise l'application en ce moment, sur quel appareil, et qui d'autre peut voir. Aucune position n'est gardée.",
+  "you": "Vous",
+  "others_one": "{{count}} autre personne",
+  "others_other": "{{count}} autres personnes",
+  "here": "{{names}} êtes là",
+  "now": "Là en ce moment",
+  "away": "Pas là",
+  "noDevices": "Pas connecté cette semaine.",
+  "unknown": "Appareil inconnu",
+  "thisDevice": "cet appareil",
+  "signOut": "Déconnecter",
+  "confirm": "Déconnecter {{name}} sur {{device}} ? Il sera possible de se reconnecter.",
+  "lastUsed": "Dernière utilisation le {{date}} à {{time}}",
+  "neverUsed": "Jamais utilisé",
+  "tablets": "Tablettes",
+  "noTablets": "Aucune tablette connectée.",
+  "links": "Liens de partage",
+  "noLinks": "Aucun lien ouvert.",
+  "until": "Valable jusqu'au {{date}}",
+  "where": "Les tablettes se gèrent dans Réglages, les liens dans Cercle de soin."
+}

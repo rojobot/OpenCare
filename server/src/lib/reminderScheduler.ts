@@ -1,6 +1,7 @@
 import cron from 'node-cron';
 import { format } from 'date-fns';
 import { query } from '../db';
+import { prepareAllVisits } from './doctorVisits';
 import { tellRefills } from './refills';
 import { createNotification } from './notifications';
 import logger from './logger';
@@ -379,6 +380,7 @@ export function startReminderScheduler(): void {
     // Prescription renewals: every day at 9:00 (the daily dedup makes it idempotent)
     cron.schedule('0 9 * * *', () => {
         void checkPrescriptionRenewals();
+        prepareAllVisits().catch((err: unknown) => logger.error('visits.failed', { error: err instanceof Error ? err.message : String(err) }));
         tellRefills().catch((err: unknown) => logger.error('refills.failed', { error: err instanceof Error ? err.message : String(err) }));
     }, { timezone: tz });
 

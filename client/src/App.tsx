@@ -12,6 +12,8 @@ import CareLink from './pages/CareLink';
 import Emergency from './pages/Emergency';
 import Handover from './pages/Handover';
 import ConsultationPrep from './pages/ConsultationPrep';
+const DoctorVisits = React.lazy(() => import('./pages/DoctorVisits'));
+const Around = React.lazy(() => import('./pages/Around'));
 import Onboarding from './pages/Onboarding';
 import Dashboard from './pages/Dashboard';
 import Journal from './pages/Journal';
@@ -104,6 +106,7 @@ function App() {
 
     return (
         <Layout>
+            <React.Suspense fallback={null}>
             <Routes>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/journal" element={<Journal />} />
@@ -117,6 +120,8 @@ function App() {
                 <Route path="/documents" element={<Documents />} />
                 <Route path="/contacts" element={<Contacts />} />
                 <Route path="/recipient" element={<Recipient />} />
+                <Route path="/around" element={<Around />} />
+                <Route path="/doctor-visits" element={<DoctorVisits />} />
                 <Route path="/consultation" element={<ConsultationPrep />} />
                 <Route path="/circle" element={<Circle />} />
                 <Route path="/visitors" element={<Visitors />} />
@@ -126,6 +131,7 @@ function App() {
                 <Route path="/join" element={<Join />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </React.Suspense>
         </Layout>
     );
 }

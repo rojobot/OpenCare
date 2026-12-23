@@ -13,7 +13,7 @@
 export type CompanionLang = 'fr' | 'en' | 'es' | 'de' | 'de-CH';
 const textLang = (lang: CompanionLang) => lang === 'de-CH' ? 'de' : lang;
 
-export type CompanionIntent = 'help' | 'scam' | 'medications' | 'visitors' | 'appointments' | 'datetime' | 'contacts' | 'weather';
+export type CompanionIntent = 'help' | 'scam' | 'privacy' | 'medications' | 'visitors' | 'appointments' | 'datetime' | 'contacts' | 'weather';
 
 export interface FactsIntake {
     medication_name: string;
@@ -48,6 +48,8 @@ export interface CompanionFactsInput {
     visits_today: FactsVisit[];
     contacts_key: FactsContact[];
     heatwave: { active: boolean; level?: string } | null;
+    /** Everyone with access to the circle, for "who can see my day?" */
+    members?: Array<{ name: string }>;
 }
 
 /** Minuscules, sans accents ni apostrophes : "Qu'est-ce que je dois prendre ?" -> "qu est-ce que je dois prendre ?" */
@@ -63,6 +65,7 @@ const PATTERNS: Array<[CompanionIntent, RegExp]> = [
     // Money, cards or passwords asked for by phone, letter or e-mail. Before the rest:
     // "the doctor wants my bank details" is not a question about the doctor.
     ['scam', /\b(gift cards?|bank (details|account|card)|(credit|debit) card|card number|password|pin (code|number)|social insurance number|wire transfer|send (them |him |her )?money|asking for money|wants? money|scam|bitcoin|cartes? cadeaux?|coordonnees bancaires|compte bancaire|carte (bancaire|de credit)|numero de carte|mot de passe|virement|demandent? de l argent|veut de l argent|envoyer de l argent|arnaque|tarjetas? regalo|datos bancarios|cuenta bancaria|tarjeta de credito|contrasena|transferencia|pide dinero|estafa|geschenkkarten?|bankdaten|bankkonto|kreditkarte|passwort|uberweisung|geld (uberweisen|schicken)|betrug)\b/],
+    ['privacy', /\b(who can see|who sees|who is watching|who can read|qui (peut )?voit|qui peut voir|qui me regarde|quien puede ver|quien ve|wer kann (das |meinen tag )?sehen|wer sieht)\b/],
     ['medications', /\b(medicaments?|cachets?|comprimes?|gelules?|pilules?|pilulier|traitement|dois(-| )je prendre|dois prendre|faut prendre|quoi prendre|a prendre|prendre (mes|ce|quoi|quelque chose)|prises?|medications?|medicines?|pills?|tablets?|(should|do|must) i take|what (do|should) i take|my treatment|next dose|medicamentos?|medicinas?|pastillas?|comprimidos?|capsulas?|tratamiento|tengo que tomar|debo tomar|hay que tomar|que tomo|mis tomas|proxima toma|siguiente toma|dosis|medikamente?|tabletten?|kapseln?|was muss ich nehmen|was soll ich nehmen|nachste einnahme)\b/],
     ['visitors', /\b(qui vient|qui passe|qui va venir|qui doit venir|qui est venu|qui est la|qui est passe|qui est chez moi|visites?|visiteurs?|infirmier|infirmiere|aide a domicile|aide(-| )menagere|who is coming|who comes|who came|who is here|who visited|who is visiting|visitors?|visits?|the nurse|home aide|home help|quien viene|quien va a venir|quien vino|quien ha venido|quien esta aqui|quien esta en casa|visitas?|visitantes?|enfermer[oa]|auxiliar|wer kommt|wer war da|wer ist da|besuche?|pflegefachperson|haushaltshilfe)\b/],
     ['appointments', /\b(rendez(-| )vous|rdv|docteur|medecin|dentiste|kine|kinesitherapeute|specialiste|hopital|consultation|agenda|programme|prevu aujourd hui|appointments?|doctor|dentist|physio|hospital|schedule|what is planned|planned today|citas?|medic[oa]|doctora|fisio|fisioterapeuta|especialista|consulta|que tengo hoy|que hay hoy|termine?|arzttermin|zahnarzt|physiotherapie|was ist heute geplant)\b/],
@@ -317,6 +320,28 @@ export function answerScam(lang: CompanionLang): string {
     });
 }
 
+export function answerPrivacy(facts: CompanionFactsInput, lang: CompanionLang): string {
+    const names = (facts.members ?? []).map((m) => m.name.trim().split(/\s+/)[0]).filter(Boolean);
+    const last = names.pop();
+    const and = pick(lang, { fr: 'et', en: 'and', es: 'y', de: 'und' });
+    const list = names.length ? `${names.join(', ')} ${and} ${last}` : last ?? '';
+    if (!list) return pick(lang, { fr: "Personne d'autre que toi pour l'instant.", en: 'Nobody but you at the moment.', es: 'Nadie más que tú por ahora.', de: 'Im Moment niemand außer Ihnen.' });
+    return pick(lang, {
+        fr: `${list} peuvent voir ta journée et ta liste.`, en: `${list} can see your day and your list.`,
+        es: `${list} pueden ver tu día y tu lista.`, de: `${list} können Ihren Tag und Ihre Liste sehen.`,
+    });
+}
+
+const ASK_DOCTOR = /(?:remind me to ask|i want to ask|rappelle(?:-| )moi de demander|je veux demander|recu[eé]rdame preguntar|quiero preguntar|erinnere mich,? (?:den arzt|die [aä]rztin) zu fragen) ?(?:to |a |au |[aà] (?:mon |la )?|al |la )?(?:the |my |mon |le |la |mi )?(?:doctor|docteur|m[eé]decin|m[eé]dico|doctora)?,?\s*(?:about |if |whether |pour |si |sur |de |por |sobre |nach )?(.+)/i;
+/** "Remind me to ask the doctor about my knee" gives "my knee"; null for anything else. */
+export function doctorQuestion(text: string): string | null {
+    if (!/doctor|docteur|m[eé]decin|m[eé]dico|arzt|[aä]rztin/i.test(text)) return null;
+    const words = ASK_DOCTOR.exec(text.trim())?.[1]?.trim().replace(/[.!?]+$/, '');
+    return words && words.length > 1 ? words : null;
+}
+const LIST_DOCTOR = /\b(what (do|should) i (need to )?ask|que (dois|devrais)(-| )je demander|que tengo que preguntar|was soll ich .*(fragen))\b/;
+export const wantsDoctorQuestions = (text: string): boolean => LIST_DOCTOR.test(normalizeText(text));
+
 export function distressHint(lang: CompanionLang): string {
     return pick(lang, {
         fr: " Si tu ne te sens pas bien, appuie sur le bouton rouge « J'ai besoin d'aide ».",
@@ -340,6 +365,7 @@ export function answerIntent(intent: CompanionIntent, facts: CompanionFactsInput
     switch (intent) {
         case 'help': return answerHelp(lang);
         case 'scam': return answerScam(lang);
+        case 'privacy': return answerPrivacy(facts, lang);
         case 'medications': return answerMedications(facts, lang);
         case 'visitors': return answerVisitors(facts, lang);
         case 'appointments': return answerAppointments(facts, lang);

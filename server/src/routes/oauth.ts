@@ -1,7 +1,8 @@
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import { query, getClient } from '../db';
-import { authMiddleware, AuthRequest, generateToken } from '../middleware/auth';
+import { authMiddleware, AuthRequest } from '../middleware/auth';
+import { openSession } from '../lib/sessions';
 import { circleMiddleware, requireAdmin, CircleRequest } from '../middleware/circle';
 import { normalizeEmail } from '../lib/normalize';
 import { getAppUrl } from '../lib/mailer';
@@ -237,11 +238,11 @@ router.post('/exchange', async (req, res) => {
         const existing = known.rows[0] as { id: string } | undefined;
         if (existing) {
             // An invitation is then accepted on the /join page, like any existing account.
-            return res.json({ success: true, data: { user: existing, token: generateToken(existing.id), created: false } });
+            return res.json({ success: true, data: { user: existing, token: await openSession(req, existing.id), created: false } });
         }
         const outcome = await createAccount(handoff, normalizeEmail(handoff.identity.email), lang);
         if ('key' in outcome) return res.status(outcome.status).json({ success: false, error: t(lang, outcome.key) });
-        return res.json({ success: true, data: { user: outcome.user, token: generateToken(outcome.user.id), created: true } });
+        return res.json({ success: true, data: { user: outcome.user, token: await openSession(req, outcome.user.id), created: true } });
     } catch (error) {
         return serverError(res, 'oauth.exchange_failed', error);
     }

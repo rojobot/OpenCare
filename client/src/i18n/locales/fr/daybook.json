@@ -222,5 +222,23 @@
     "not_good": "Pas très bien",
     "fine_reply": "Tant mieux. Bonne journée.",
     "not_good_reply": "J'ai prévenu votre famille. Si vous avez besoin d'aide maintenant, touchez le bouton rouge."
+  },
+  "doctor": {
+    "button": "Pour mon médecin",
+    "title": "Pour mon médecin",
+    "subtitle": "{{name}}, le {{date}} à {{time}}",
+    "none": "Rien à demander pour l'instant. Dites-moi : rappelle-moi de demander au médecin...",
+    "read": "Lire mes questions",
+    "share": "Ce que mon médecin peut voir",
+    "hint": "Touchez une ligne pour la garder pour vous. Votre famille sera prévenue.",
+    "in": "Peut voir",
+    "out": "Gardé pour moi",
+    "sections": {
+      "checkins": "Mes réponses du matin",
+      "help": "Quand j'ai demandé de l'aide",
+      "vitals": "Mes mesures",
+      "routine": "Ma routine"
+    },
+    "back": "Notes"
   }
 }

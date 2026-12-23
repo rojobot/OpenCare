@@ -28,9 +28,12 @@ export interface BookNote { id: string; author_name: string; content: string; cr
 export interface BookShoppingItem { id: string; name: string; is_checked: boolean; added_by_name: string | null; created_at: string }
 export interface BookPerson { id: string; name: string; category: string; phone: string | null; organization: string | null; avatar_url: string | null }
 export interface BookMessage { id: string; author_name: string; content: string; has_photo: boolean; created_at: string }
+export interface BookVisit { id: string; clinician: string; visit_at: string; hidden: string[]; sections: string[]; items: string[] }
 export interface DayBookData {
     /** "Are you all right?", waiting for an answer. */
     checkin: { id: string } | null;
+    /** The next doctor visit being prepared. */
+    visit: BookVisit | null;
     messages: BookMessage[]; photos: { id: string; author_name: string }[];
     routine: RoutineItem[]; upcoming: BookEvent[]; allergies: string[]; medicines: BookMedicine[];
     vitals: BookVital[]; notes: BookNote[]; shopping: BookShoppingItem[]; people: BookPerson[];

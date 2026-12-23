@@ -16,7 +16,9 @@
     "integrations": "Intégrations",
     "settings": "Paramètres",
     "visitors": "Visiteurs",
-    "carePlan": "Plan de soins"
+    "carePlan": "Plan de soins",
+    "doctorVisits": "Rendez-vous médicaux",
+    "around": "Qui est là"
   },
   "sections": {
     "today": "Aujourd'hui",

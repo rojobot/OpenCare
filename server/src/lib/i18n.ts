@@ -173,6 +173,10 @@ const BASE_MESSAGES: Record<TextLang, Record<string, string>> = {
         'oauth.icloudUnreachable': "iCloud ne répond pas. Veuillez réessayer plus tard",
         'oauth.passwordOff': "La connexion par mot de passe est désactivée. Utilisez Google, Apple ou Microsoft",
 
+        'visits.consentFirst': "Notez d'abord qui a donné son accord pour partager ce résumé",
+        'visits.approveFirst': "Relisez et approuvez d'abord le résumé",
+        'visits.mailFailed': "L'e-mail n'est pas parti. Imprimez le résumé ou réessayez",
+
         'auth.imageTooLarge': 'Image trop volumineuse',
         'handover.notFound': 'Pack introuvable',
         'handover.expired': 'Ce pack de relais a expiré',
@@ -309,6 +313,10 @@ const BASE_MESSAGES: Record<TextLang, Record<string, string>> = {
         'oauth.appPasswordRefused': "iCloud refused this address or app-specific password",
         'oauth.icloudUnreachable': "iCloud is not answering. Please try again later",
         'oauth.passwordOff': "Password sign-in is turned off. Use Google, Apple or Microsoft",
+
+        'visits.consentFirst': "First record who agreed to this summary being shared",
+        'visits.approveFirst': "Check and approve the summary first",
+        'visits.mailFailed': "The email did not go out. Print the summary or try again",
 
         'auth.imageTooLarge': 'Image too large',
         'handover.notFound': 'Handover pack not found',
@@ -448,6 +456,10 @@ const BASE_MESSAGES: Record<TextLang, Record<string, string>> = {
         'oauth.icloudUnreachable': "iCloud no responde. Inténtelo más tarde",
         'oauth.passwordOff': "El inicio de sesión con contraseña está desactivado. Use Google, Apple o Microsoft",
 
+        'visits.consentFirst': "Anote primero quién ha aceptado compartir este resumen",
+        'visits.approveFirst': "Revise y apruebe primero el resumen",
+        'visits.mailFailed': "El correo no se ha enviado. Imprima el resumen o inténtelo de nuevo",
+
         'auth.imageTooLarge': 'Imagen demasiado grande',
         'handover.notFound': 'Paquete de relevo no encontrado',
         'handover.expired': 'Este paquete de relevo ha caducado',
@@ -584,6 +596,10 @@ const BASE_MESSAGES: Record<TextLang, Record<string, string>> = {
         'oauth.appPasswordRefused': "iCloud hat diese Adresse oder dieses app-spezifische Passwort abgelehnt",
         'oauth.icloudUnreachable': "iCloud antwortet nicht. Bitte versuchen Sie es später erneut",
         'oauth.passwordOff': "Die Anmeldung mit Passwort ist ausgeschaltet. Verwenden Sie Google, Apple oder Microsoft",
+
+        'visits.consentFirst': "Halten Sie zuerst fest, wer der Weitergabe zugestimmt hat",
+        'visits.approveFirst': "Prüfen und genehmigen Sie zuerst die Zusammenfassung",
+        'visits.mailFailed': "Die E-Mail wurde nicht verschickt. Drucken Sie die Zusammenfassung oder versuchen Sie es erneut",
 
         'auth.imageTooLarge': "Bild zu gross",
         'handover.notFound': "Übergabepaket nicht gefunden",

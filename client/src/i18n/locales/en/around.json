@@ -1,0 +1,23 @@
+{
+  "title": "Who's around",
+  "intro": "Who is using the app now, on what, and who else can look in. No location is kept.",
+  "you": "You",
+  "others_one": "{{count}} other",
+  "others_other": "{{count}} others",
+  "here": "{{names}} are here",
+  "now": "Here now",
+  "away": "Not here",
+  "noDevices": "Not signed in this week.",
+  "unknown": "Unknown device",
+  "thisDevice": "this device",
+  "signOut": "Sign out",
+  "confirm": "Sign {{name}} out on {{device}}? They can sign in again.",
+  "lastUsed": "Last used {{date}}, {{time}}",
+  "neverUsed": "Never used",
+  "tablets": "Tablets",
+  "noTablets": "No tablet is connected.",
+  "links": "Share links",
+  "noLinks": "No link is open.",
+  "until": "Works until {{date}}",
+  "where": "Tablets are managed in Settings, links in Care circle."
+}

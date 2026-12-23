@@ -265,6 +265,8 @@ router.post('/reset-password', async (req, res: Response) => {
             'UPDATE users SET password_hash = $1, password_changed_at = NOW(), updated_at = NOW() WHERE id = $2',
             [passwordHash, reset.user_id]
         );
+        // Every device signed in with the old password is signed out, and leaves "Who's around".
+        await query('UPDATE user_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL', [reset.user_id]);
         // Jeton consomme, copie chiffree effacee, autres demandes annulees.
         await query('UPDATE password_resets SET used_at = NOW(), token_encrypted = NULL WHERE id = $1', [reset.id]);
         await query('DELETE FROM password_resets WHERE user_id = $1 AND id <> $2', [reset.user_id, reset.id]);

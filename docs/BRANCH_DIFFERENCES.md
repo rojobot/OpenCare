@@ -21,7 +21,7 @@ New tables: `user_identities`, `oauth_flows`, `oauth_handoffs`, `household_accou
 The tablet (`/kiosk`) opens in a new layout called Day Book, in OpenCare's own colours, font, flower banner and buttons. Under Display settings you can choose the cream "Paper" look instead, or go back to OpenCare's one-page layout. A paired phone always uses OpenCare's layout.
 
 - **Five tabs:** Today, People, Health, Notes (with the shopping list) and Radio, which only says "Coming soon". No scrolling: long lists have a More button.
-- **Always on screen:** "I need help" and "Talk to Rex". Rex opens OpenCare's "Ask me" page. There is no wake word yet.
+- **Always on screen:** "I need help", "All is well" and "Talk to Rex". Rex opens OpenCare's "Ask me" page. There is no wake word yet.
 - **Pills:** a question comes up when they are due, and once more after 15 minutes. A tick can be taken off again. After 4 hours the screen no longer offers the tick. It says to ask the family or a pharmacist first. **A pharmacist has not agreed this rule yet.** OpenCare hides these pills instead.
 - **Night page** in quiet hours (9 PM to 7 AM unless changed), and light or dark colours by day.
 - **Settings for family:** tap the top right corner five times within 3 seconds.
@@ -37,7 +37,24 @@ The care plan, the family chat and unticked notes are never shown on these scree
 
 New: `routes/dayBook.ts` and `lib/dayBook.ts` on the server, `components/daybook/` and `lib/dayBook.ts` on the client, and the columns `tasks.time_of_day` and `circle_notes.on_tablet`.
 
+## Everyday help for the family
+
+All of this works without an outside account.
+
+- **Messages and photos for the tablet.** Sent from the Messages page, shown full screen and read out. The resident answers "Thank you" or "Please call me". After 5 minutes without a touch, the photos fill the screen (a setting).
+- **Ticks without internet.** The tablet keeps them, with the time they were made, and sends them later. The help button is never kept for later: it says at once when it could not go out.
+- **Two watches, off until an administrator turns them on** (Settings). One tells the family when a routine item with a time is still not ticked. The other asks "Are you all right?" on a morning when nobody has touched the tablet, and tells the family if the answer is "Not so good" or there is none. Both can be paused for days away.
+- **Refills.** Refills left, the end of the prescription and the pharmacy, in the stock window of each medicine. "Refill picked up" adds the tablets and takes one refill off. The family is told in time.
+- **Doctor visits.** Three days before a medical appointment a draft appears: questions to bring, and a summary since the last visit. It only counts what was recorded; no AI writes any of it. It cannot be printed or emailed from the page until somebody has recorded who agreed to sharing and approved it, and any later change needs a new approval. It goes by email only to a doctor or nurse in Contacts, and only when the server can send mail.
+- **The resident's say.** On the tablet, under Notes, "For my doctor" shows the questions. The resident can keep out their morning answers, calls for help, readings or routine. The family is told and cannot put them back.
+- **Who's around.** The top of the page says "You and Anna are here". The page behind it lists people, their devices, the tablets and the share links. You can sign out your own devices, and an administrator anyone's. Administrators are told about a sign-in on a new device. Only the kind of device and the time it was last used are kept, never a place. Two people changing the same thing at once are not warned yet.
+- **Rex** also answers "Who can see my day?", keeps "Remind me to ask the doctor about...", and says what to do when somebody asks for money or codes. If the resident may already have paid, the family is told.
+
+New tables: `tablet_messages`, `day_watch`, `checkins`, `doctor_visits`, `visit_items`, `user_sessions`. Changing a password now signs out every device, and signing out ends the session on the server.
+
 ## Fixes that could go back to OpenCare
+
+- Changes saved without internet on a paired tablet were sent without the tablet's key, so the server refused them.
 
 - Opening `/kiosk` directly showed the sign-in page when the server also serves the app (Windows install).
 

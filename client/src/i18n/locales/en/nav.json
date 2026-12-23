@@ -16,7 +16,9 @@
     "integrations": "Integrations",
     "settings": "Settings",
     "visitors": "Visitors",
-    "carePlan": "Care plan"
+    "carePlan": "Care plan",
+    "doctorVisits": "Doctor visits",
+    "around": "Who's around"
   },
   "sections": {
     "today": "Today",

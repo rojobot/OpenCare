@@ -25,6 +25,15 @@ import {
 } from '../lib/intakes';
 import { langFromRequest, t, type Lang } from '../lib/i18n';
 
+/** The dose in a few words, for the summary taken to the doctor: "10 mg, 08:00 x1, 20:00 x1". */
+const doseInWords = (m: { dosage?: string | null; schedules?: { time_of_day: string; quantity?: unknown }[] } | null | undefined): string =>
+    [m?.dosage, ...(m?.schedules ?? []).map((s) => `${String(s.time_of_day).slice(0, 5)} x${Number(s.quantity ?? 1)}`)].filter(Boolean).join(', ');
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const wasNow = (before: any, after: any): { was?: string; now?: string } => {
+    const [was, now] = [doseInWords(before), doseInWords(after)];
+    return was !== now ? { was, now } : {};
+};
+
 const router = Router();
 
 // Unites et options de prise (memes listes que shared/src/constants.ts)
@@ -544,7 +553,7 @@ router.put('/:id', requireContentWriter, async (req: CircleRequest, res: Respons
         await broadcastToCircle(req.circleId!, { type: 'update', entity: 'medications', action: 'updated' });
         const action = editAction(medicationView(before), medicationView(medication), MEDICATION_TRACKED_FIELDS,
             { field: 'active', on: 'reactivated', off: 'archived' });
-        if (action) await logChange(req.circleId!, req.userId, { source: 'medications', action, title: medication.name });
+        if (action) await logChange(req.circleId!, req.userId, { source: 'medications', action, title: medication.name, ...wasNow(before, medication) });
         res.json({ success: true, data: medication });
     } catch (error) {
         await client.query('ROLLBACK');

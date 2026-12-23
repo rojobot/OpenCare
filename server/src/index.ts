@@ -8,6 +8,7 @@ import { clients, broadcast, registerDeviceSocket, unregisterDeviceSocket } from
 import { resolveKioskDevice } from './middleware/kioskDevice';
 import { startReminderScheduler } from './lib/reminderScheduler';
 import { startPresenceMonitor } from './lib/presenceMonitor';
+import { announce, sessionEnded, tagSocket } from './lib/sessions';
 import { startDayWatch } from './lib/dayWatch';
 import { untickedRoutine } from './lib/dayBook';
 import { startEscalationScheduler } from './lib/escalation';
@@ -20,6 +21,10 @@ const PORT = process.env.SERVER_PORT || 3001;
 
 // Create HTTP server
 const server = http.createServer(app);
+
+const announceQuietly = (userId: string): void => {
+    announce(userId).catch((error: unknown) => logger.warn('ws.announce_failed', { error: error instanceof Error ? error.message : String(error) }));
+};
 
 // Create WebSocket server
 const wss = new WebSocketServer({ server, path: '/ws' });
@@ -57,16 +62,18 @@ wss.on('connection', (ws: WebSocket) => {
 
             if (data.type === 'auth' && typeof data.token === 'string') {
                 try {
-                    const decoded = jwt.verify(data.token, getJwtSecret(), { algorithms: ['HS256'] }) as { userId: string };
-                    userId = decoded.userId;
-
-                    if (!clients.has(userId)) {
-                        clients.set(userId, new Set());
-                    }
-                    clients.get(userId)!.add(ws);
-
-                    logger.info('ws.authenticated', { userId });
-                    ws.send(JSON.stringify({ type: 'auth', success: true }));
+                    const decoded = jwt.verify(data.token, getJwtSecret(), { algorithms: ['HS256'] }) as { userId: string; sid?: string };
+                    void sessionEnded(decoded.sid).then((ended) => {
+                        if (ended || ws.readyState !== WebSocket.OPEN) { ws.close(4001, 'Unauthorized'); return; }
+                        userId = decoded.userId;
+                        const arrived = !clients.has(userId);
+                        if (arrived) clients.set(userId, new Set());
+                        tagSocket(ws, decoded.sid);
+                        clients.get(userId)!.add(ws);
+                        logger.info('ws.authenticated', { userId });
+                        ws.send(JSON.stringify({ type: 'auth', success: true }));
+                        if (arrived) announceQuietly(userId);
+                    }).catch(() => ws.close(1011, 'Try again'));
                 } catch {
                     logger.warn('ws.auth_failed');
                     ws.send(JSON.stringify({ type: 'auth', success: false }));
@@ -90,6 +97,7 @@ wss.on('connection', (ws: WebSocket) => {
             clients.get(userId)!.delete(ws);
             if (clients.get(userId)!.size === 0) {
                 clients.delete(userId);
+                announceQuietly(userId);
             }
             logger.info('ws.connection_closed', { userId });
         }

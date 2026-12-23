@@ -17,6 +17,17 @@ const API_URL = rawApiUrl !== undefined
     : (import.meta.env.PROD ? '' : 'http://localhost:3001');
 const AUTH_EXPIRED_EVENT = 'opencare:auth-expired';
 const CIRCLE_STORAGE_KEY = 'opencare:circle-id';
+const DEVICE_STORAGE_KEY = 'opencare:device-id';
+
+/** A random name for this browser, so that a sign-in from a new device can be told apart. */
+const deviceId = (): string => {
+    let id = localStorage.getItem(DEVICE_STORAGE_KEY);
+    if (!id) {
+        id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem(DEVICE_STORAGE_KEY, id);
+    }
+    return id;
+};
 
 /**
  * Enveloppe standard des réponses du serveur. `queued: true` signale une
@@ -125,6 +136,10 @@ class ApiClient {
 
         if (this.circleId) {
             headers['X-Circle-Id'] = this.circleId;
+        }
+
+        if (endpoint.startsWith('/api/auth/')) {
+            headers['X-Device-Id'] = deviceId();
         }
 
         // Appareil patient appaire (tablette, telephone) : son token identifie

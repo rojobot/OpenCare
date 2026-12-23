@@ -29,6 +29,8 @@ import {
     Plug,
     RefreshCw,
     DoorOpen,
+    Stethoscope,
+    MonitorSmartphone,
     ClipboardList,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -36,6 +38,7 @@ import { subscribe as subscribeToWriteQueue } from '../../lib/offlineQueue';
 import { Button } from '../ui/Button';
 import { NotificationBell } from '../ui/NotificationBell';
 import { DemoBanner } from '../app/DemoBanner';
+import { AroundNow } from '../app/AroundNow';
 import { CircleSwitcher } from '../app/CircleSwitcher';
 
 interface LayoutProps {
@@ -53,6 +56,8 @@ interface NavItem {
 
 // Le role neighbor n'a pas acces aux donnees de sante ni aux documents (matrice docs/SPEC.md).
 const HEALTH_HIDDEN = ['neighbor'];
+/** The questions and summary for the doctor are the family's to prepare. */
+const FAMILY_ONLY = ['neighbor', 'viewer', 'nurse', 'helper', 'physio'];
 
 const NAV_GROUPS: Array<{ key: string; items: NavItem[] }> = [
     { key: 'today', items: [
@@ -65,6 +70,7 @@ const NAV_GROUPS: Array<{ key: string; items: NavItem[] }> = [
         { labelKey: 'items.carePlan', href: '/care-plan', icon: ClipboardList },
         { labelKey: 'items.medications', href: '/medications', icon: Pill, hideFor: HEALTH_HIDDEN },
         { labelKey: 'items.health', href: '/health', icon: Activity, hideFor: HEALTH_HIDDEN },
+        { labelKey: 'items.doctorVisits', href: '/doctor-visits', icon: Stethoscope, hideFor: FAMILY_ONLY },
         { labelKey: 'items.visitors', href: '/visitors', icon: DoorOpen },
     ] },
     { key: 'organise', items: [
@@ -79,6 +85,7 @@ const NAV_GROUPS: Array<{ key: string; items: NavItem[] }> = [
     ] },
     { key: 'team', items: [
         { labelKey: 'items.circle', href: '/circle', icon: Users },
+        { labelKey: 'items.around', href: '/around', icon: MonitorSmartphone },
     ] },
     { key: 'more', items: [
         { labelKey: 'items.integrations', href: '/integrations', icon: Plug },
@@ -302,6 +309,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                         </div>
 
                         <div className="flex items-center gap-2">
+                            <AroundNow />
                             <NotificationBell />
                             <div className="hidden items-center gap-2 lg:flex">
                                 <Button

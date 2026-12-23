@@ -87,6 +87,9 @@ CREATE TABLE care_recipients (
     diet_notes TEXT,
     social_security_number VARCHAR(30),
     insurance_info TEXT,
+    -- Who agreed to doctor-visit summaries being shared: the person, or who decides for them.
+    visit_consent_by VARCHAR(100),
+    visit_consent_at TIMESTAMP,
     advance_directives TEXT,
     gp_name VARCHAR(255),
     gp_phone VARCHAR(30),
@@ -738,6 +741,50 @@ CREATE TABLE checkins (
     alerted_at TIMESTAMP,
     UNIQUE (circle_id, day)
 );
+
+-- Doctor visits: questions to bring and a summary, shared only once approved (lib/doctorVisits).
+CREATE TABLE doctor_visits (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    circle_id UUID NOT NULL REFERENCES care_circles(id) ON DELETE CASCADE,
+    event_id UUID REFERENCES events(id) ON DELETE SET NULL,
+    clinician VARCHAR(255) NOT NULL,
+    visit_at TIMESTAMP NOT NULL,
+    since DATE NOT NULL,
+    hidden JSONB NOT NULL DEFAULT '[]',
+    -- What the resident kept out from their own tablet. Nobody else can put it back.
+    held_back JSONB NOT NULL DEFAULT '[]',
+    status VARCHAR(10) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'approved')),
+    approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    approved_at TIMESTAMP,
+    shared_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (circle_id, event_id, visit_at)
+);
+
+CREATE TABLE visit_items (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    circle_id UUID NOT NULL REFERENCES care_circles(id) ON DELETE CASCADE,
+    -- NULL: said by the resident with no visit planned yet, kept for the next one.
+    visit_id UUID REFERENCES doctor_visits(id) ON DELETE CASCADE,
+    kind VARCHAR(10) NOT NULL CHECK (kind IN ('question', 'resident')),
+    text VARCHAR(500) NOT NULL,
+    done BOOLEAN NOT NULL DEFAULT FALSE,
+    author_name VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_visit_items_visit ON visit_items(visit_id);
+
+-- Signed-in devices, for "Who's around": the kind of device and when it was last used, nothing more.
+CREATE TABLE user_sessions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    device VARCHAR(60) NOT NULL DEFAULT '',
+    device_key CHAR(64),
+    last_used_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    revoked_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_user_sessions_user ON user_sessions(user_id);
 
 -- Sign-in with Google, Apple or Microsoft: which outside identity opens which account.
 CREATE TABLE user_identities (

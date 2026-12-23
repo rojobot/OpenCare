@@ -24,6 +24,7 @@ export type WsEntity =
     | 'tasks'
     | 'shopping'
     | 'tablet_messages'
+    | 'around'
     | 'messages'
     | 'documents'
     | 'contacts'
@@ -167,9 +168,11 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
             }
         };
 
-        ws.onclose = () => {
+        ws.onclose = (event: CloseEvent) => {
             clearPing();
             if (unmounted.current) return;
+            // Signed out from another device: the next request is refused and shows the sign-in page.
+            if (event.code === 4001 && user) api.get('/api/auth/me').catch(() => undefined);
 
             // Exponential back-off reconnection
             reconnectTimer.current = setTimeout(() => {

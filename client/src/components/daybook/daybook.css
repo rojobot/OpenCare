@@ -223,7 +223,7 @@
 .daybook[data-look="opencare"]:not([data-theme="night"]) .db-tab[aria-current="page"]::after { display: none; }
 .daybook[data-look="opencare"]:not([data-theme="night"]) .db-strip { border-color: var(--edge); }
 .daybook[data-look="opencare"] .db-mic, .daybook[data-look="opencare"] .db-help { border-radius: calc(18 * var(--u)); }
-.daybook[data-look="opencare"]:not([data-theme="night"]) .db-help { border-color: var(--help); }
+.daybook[data-look="opencare"]:not([data-theme="night"]) .db-help:not(.ok) { border-color: var(--help); }
 .daybook[data-look="opencare"] .db-card, .daybook[data-look="opencare"] .db-btn, .daybook[data-look="opencare"] .db-check { border-width: calc(2 * var(--u)); }
 .daybook[data-look="opencare"] .db-btn:not(.blue):not(.yes) { border-color: var(--edge); }
 .daybook[data-look="opencare"]:not([data-theme="night"]) :is(.db-day, .db-title h1, .db-list-title) { color: var(--title); }

@@ -1,0 +1,23 @@
+{
+  "title": "Wer ist da",
+  "intro": "Wer die App gerade nutzt, auf welchem Gerät, und wer sonst noch hineinschauen kann. Es wird kein Standort gespeichert.",
+  "you": "Sie",
+  "others_one": "{{count}} weitere Person",
+  "others_other": "{{count}} weitere Personen",
+  "here": "{{names}} sind da",
+  "now": "Jetzt da",
+  "away": "Nicht da",
+  "noDevices": "Diese Woche nicht angemeldet.",
+  "unknown": "Unbekanntes Gerät",
+  "thisDevice": "dieses Gerät",
+  "signOut": "Abmelden",
+  "confirm": "{{name}} auf {{device}} abmelden? Eine neue Anmeldung ist möglich.",
+  "lastUsed": "Zuletzt genutzt am {{date}}, {{time}}",
+  "neverUsed": "Nie genutzt",
+  "tablets": "Tablets",
+  "noTablets": "Kein Tablet verbunden.",
+  "links": "Geteilte Links",
+  "noLinks": "Kein Link offen.",
+  "until": "Gültig bis {{date}}",
+  "where": "Tablets verwalten Sie in den Einstellungen, Links im Pflegekreis."
+}

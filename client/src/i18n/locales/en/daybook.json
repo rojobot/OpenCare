@@ -175,7 +175,7 @@
     "evening": "Good evening, {{name}}.",
     "night": "Hello, {{name}}.",
     "next": "{{what}} at {{time}}.",
-    "late": "{{what}} was at {{time}}. Have you done it?",
+    "late": "{{what}}, for {{time}}. Have you done it?",
     "clear": "You have nothing more to do today.",
     "people": "Who would you like to talk to?",
     "health": "These are your medicines, just as your family wrote them down.",
@@ -222,5 +222,23 @@
     "not_good": "Not so good",
     "fine_reply": "I'm glad. Have a good day.",
     "not_good_reply": "I've told your family. If you need help now, touch the red button."
+  },
+  "doctor": {
+    "button": "For my doctor",
+    "title": "For my doctor",
+    "subtitle": "{{name}}, {{date}} at {{time}}",
+    "none": "Nothing to ask yet. Tell me: remind me to ask the doctor about...",
+    "read": "Read my questions",
+    "share": "What my doctor may see",
+    "hint": "Touch one to keep it out. Your family will be told.",
+    "in": "May see",
+    "out": "Kept out",
+    "sections": {
+      "checkins": "My morning answers",
+      "help": "When I asked for help",
+      "vitals": "My readings",
+      "routine": "My daily routine"
+    },
+    "back": "Notes"
   }
 }

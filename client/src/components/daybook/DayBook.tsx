@@ -69,7 +69,7 @@ const ACK_KEY = 'opencare.dayBookAcknowledged';
 const FRAME_AFTER_MS = 5 * 60_000;
 const PENDING_KEY = 'opencare.dayBookPending';
 const ALIVE_EVERY_MS = 30 * 60_000;
-const EMPTY: DayBookData = { checkin: null, messages: [], photos: [], routine: [], upcoming: [], allergies: [], medicines: [], vitals: [], notes: [], shopping: [], people: [] };
+const EMPTY: DayBookData = { checkin: null, visit: null, messages: [], photos: [], routine: [], upcoming: [], allergies: [], medicines: [], vitals: [], notes: [], shopping: [], people: [] };
 
 const loadAcknowledged = (): string[] => {
     try {
@@ -158,6 +158,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     // Sent: from here on the server's own answer counts again.
     useEffect(() => subscribe((size) => {
         if (size > 0) return;
+        setSaid(null);
         void Promise.all([reload(), load()]).then(() => setPending((p) => (hasPending(p) ? NO_PENDING : p)));
     }), [reload, load]);
     const items = useMemo(() => {
@@ -316,6 +317,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
                                             onShopping={(next) => { setShopping(next); setSaid(null); }}
                                             onTick={(item: BookShoppingItem) => void save(() => api.put(`/api/kiosk/day-book/shopping/${item.id}`, { checked: !item.is_checked }))}
                                             onAdd={async (item) => (await save(() => api.post<{ data: { id: string; already: boolean } }>('/api/kiosk/day-book/shopping', { name: item })))?.data ?? null}
+                                            onShare={(id, section, hidden) => void save(() => api.put(`/api/kiosk/day-book/visit/${id}`, { section, hidden }))}
                                             onUndoAdd={async (id) => { await save(() => api.post(`/api/kiosk/day-book/shopping/${id}/undo`, {})); setSaid(null); }}
                                         />
                                     ) : <RadioPage {...page} />}
