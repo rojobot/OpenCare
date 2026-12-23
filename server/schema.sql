@@ -321,6 +321,8 @@ CREATE TABLE tasks (
     assigned_to JSONB DEFAULT '[]'::jsonb,
     -- Tache confiee a un role (en plus ou a la place de personnes)
     assigned_role VARCHAR(20) CHECK (assigned_role IN ('nurse', 'helper', 'physio', 'family')),
+    -- Time shown on the tablet, for the resident's own routine (category 'routine').
+    time_of_day TIME,
     completed_at TIMESTAMP,
     completed_by UUID REFERENCES users(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -352,6 +354,8 @@ CREATE TABLE circle_notes (
     author_name VARCHAR(100) NOT NULL,
     content VARCHAR(500) NOT NULL,
     color VARCHAR(20) NOT NULL DEFAULT 'yellow',
+    -- Written for the resident: shown on the Day Book tablet style.
+    on_tablet BOOLEAN NOT NULL DEFAULT FALSE,
     expires_at TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

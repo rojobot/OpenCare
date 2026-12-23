@@ -16,6 +16,31 @@ The household account is only connected and stored (encrypted) so far. No featur
 
 New tables: `user_identities`, `oauth_flows`, `oauth_handoffs`, `household_accounts`. The settings are in `.env.example`.
 
+## Day Book tablet screens
+
+The tablet (`/kiosk`) opens in a new style called Day Book. OpenCare's own style is still there: choose it under Display settings. A paired phone always uses OpenCare's style.
+
+- **Five tabs:** Today, People, Health, Notes (with the shopping list) and Radio, which only says "Coming soon". No scrolling: long lists have a More button.
+- **Always on screen:** "I need help" and "Talk to Rex". Rex opens OpenCare's "Ask me" page. There is no wake word yet.
+- **Pills:** a question comes up when they are due, and once more after 15 minutes. A tick can be taken off again. After 4 hours the screen no longer offers the tick. It says to ask the family or a pharmacist first. **A pharmacist has not agreed this rule yet.** OpenCare hides these pills instead.
+- **Night page** in quiet hours (9 PM to 7 AM unless changed), and light or dark colours by day.
+- **Settings for family:** tap the top right corner five times within 3 seconds.
+- **Calling:** numbers are shown to dial on a phone. Turn on "This device can make phone calls" to get a Phone button that asks first.
+
+What the family can now do in OpenCare:
+
+- Tasks has a new category, Resident's routine, with an optional time. These show on the tablet and start fresh each day.
+- Fridge notes have a new tick box, "Show it on the resident's tablet too". Notes without it stay between the family.
+- Calendar titles starting with "Note:", "Dinner:" or "Message:" show as a note, tonight's meal, or a message that fills the screen until it is touched.
+
+The care plan, the family chat and unticked notes are never shown on these screens, because they talk about the resident.
+
+New: `routes/dayBook.ts` and `lib/dayBook.ts` on the server, `components/daybook/` and `lib/dayBook.ts` on the client, and the columns `tasks.time_of_day` and `circle_notes.on_tablet`.
+
+## Fixes that could go back to OpenCare
+
+- Opening `/kiosk` directly showed the sign-in page when the server also serves the app (Windows install).
+
 ## Regional defaults
 
 - `DEFAULT_REGION=CA` starts new circles with Canadian dollars, metric units, weeks that start on Sunday, and 911.

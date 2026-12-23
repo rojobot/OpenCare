@@ -12,7 +12,7 @@ import { cn } from '../lib/utils';
 import { TASK_ROLES } from '../lib/roles';
 
 // Catégories normalisées côté serveur (tasks.ts: TASK_CATEGORIES)
-const TASK_CATEGORIES = ['shopping', 'pharmacy', 'laundry', 'admin', 'transport', 'home_maintenance', 'other'] as const;
+const TASK_CATEGORIES = ['shopping', 'pharmacy', 'laundry', 'admin', 'transport', 'home_maintenance', 'routine', 'other'] as const;
 
 // Valeurs historiques de frequency / priority (stockées telles quelles en base)
 const FREQUENCY_VALUES = ['Une fois', 'Quotidien', 'Hebdomadaire', 'Mensuel', 'Annuel'] as const;
@@ -31,6 +31,7 @@ interface Task {
     category: string;
     is_completed: boolean;
     due_date?: string | null;
+    time_of_day?: string | null;
     frequency?: string | null;
     priority?: string | null;
     assigned_to: string[];
@@ -100,6 +101,7 @@ const Tasks: React.FC = () => {
         description: '',
         category: 'other',
         due_date: '',
+        time_of_day: '',
         priority: 'Moyenne',
         frequency: 'Une fois',
         assigned_to: [] as string[],
@@ -180,6 +182,7 @@ const Tasks: React.FC = () => {
             description: '',
             category: 'other',
             due_date: '',
+            time_of_day: '',
             priority: 'Moyenne',
             frequency: 'Une fois',
             assigned_to: [],
@@ -199,6 +202,7 @@ const Tasks: React.FC = () => {
             description: task.description || '',
             category: task.category || 'other',
             due_date: task.due_date ? dueDatePart(task.due_date) : '',
+            time_of_day: task.time_of_day?.slice(0, 5) ?? '',
             priority: task.priority || 'Moyenne',
             frequency: task.frequency || 'Une fois',
             assigned_to: task.assigned_to || [],
@@ -217,6 +221,7 @@ const Tasks: React.FC = () => {
                 description: formData.description,
                 category: formData.category,
                 due_date: formData.due_date,
+                time_of_day: formData.category === 'routine' ? formData.time_of_day || null : null,
                 priority: formData.priority,
                 frequency: formData.frequency,
                 assigned_to: formData.assigned_to,
@@ -535,7 +540,12 @@ const Tasks: React.FC = () => {
                             </label>
                             <Select
                                 value={formData.category}
-                                onValueChange={(value) => setFormData((prev) => ({ ...prev, category: value }))}
+                                onValueChange={(value) => setFormData((prev) => ({
+                                    ...prev,
+                                    category: value,
+                                    // The resident's routine is daily unless said otherwise.
+                                    frequency: value === 'routine' && prev.category !== 'routine' && !editingTask ? 'Quotidien' : prev.frequency,
+                                }))}
                                 options={TASK_CATEGORIES.map((category) => ({
                                     value: category,
                                     label: categoryLabel(category),
@@ -548,6 +558,17 @@ const Tasks: React.FC = () => {
                             onChange={(value) => setFormData((prev) => ({ ...prev, due_date: value }))}
                         />
                     </div>
+                    {formData.category === 'routine' && (
+                        <div className="space-y-2 rounded-input bg-primary-soft p-3">
+                            <p className="text-caption text-foreground">{t('tasks:form.routineHint')}</p>
+                            <Input
+                                label={t('tasks:form.timeOfDay')}
+                                type="time"
+                                value={formData.time_of_day}
+                                onChange={(e) => setFormData((prev) => ({ ...prev, time_of_day: e.target.value }))}
+                            />
+                        </div>
+                    )}
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label className="mb-1.5 block text-caption font-medium text-foreground">

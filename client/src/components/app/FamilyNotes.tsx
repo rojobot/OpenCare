@@ -80,6 +80,7 @@ const FamilyNotes: React.FC<FamilyNotesProps> = ({ notes, variant = 'full', onCh
     const [content, setContent] = useState('');
     const [color, setColor] = useState<NoteColor>('yellow');
     const [expiresIn, setExpiresIn] = useState<NoteExpiry>('week');
+    const [onTablet, setOnTablet] = useState(false);
     const [saving, setSaving] = useState(false);
 
     // Relative age : created_at is a naive local "YYYY-MM-DDTHH:mm:ss" string,
@@ -97,6 +98,7 @@ const FamilyNotes: React.FC<FamilyNotesProps> = ({ notes, variant = 'full', onCh
         setContent('');
         setColor('yellow');
         setExpiresIn('week');
+        setOnTablet(false);
         setDialogOpen(true);
     };
 
@@ -105,7 +107,7 @@ const FamilyNotes: React.FC<FamilyNotesProps> = ({ notes, variant = 'full', onCh
         if (!cleaned || saving) return;
         setSaving(true);
         try {
-            await api.post('/api/notes', { content: cleaned, color, expires_at: computeExpiresAt(expiresIn) });
+            await api.post('/api/notes', { content: cleaned, color, expires_at: computeExpiresAt(expiresIn), on_tablet: onTablet });
             setDialogOpen(false);
             showToast({ title: t('notes:added') });
             onChanged?.();
@@ -263,6 +265,11 @@ const FamilyNotes: React.FC<FamilyNotesProps> = ({ notes, variant = 'full', onCh
                                 ))}
                             </div>
                         </div>
+
+                        <label className="flex items-start gap-3 text-caption text-foreground">
+                            <input type="checkbox" className="mt-0.5 h-5 w-5" checked={onTablet} onChange={(e) => setOnTablet(e.target.checked)} />
+                            {t('notes:onTablet')}
+                        </label>
 
                         <div className="flex justify-end gap-3 pt-1">
                             <Button variant="secondary" onClick={() => setDialogOpen(false)}>

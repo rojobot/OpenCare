@@ -417,6 +417,9 @@ export const runMigrations = async () => {
         syncInCheck('circle_invites', 'role', CIRCLE_ROLES),
         syncInCheck('tasks', 'assigned_role', TASK_ROLES),
         syncInCheck('visits', 'visitor_type', VISITOR_TYPES),
+        // Day Book tablet style: the resident's routine has times, and notes are shown there only on request.
+        `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS time_of_day TIME;`,
+        `ALTER TABLE circle_notes ADD COLUMN IF NOT EXISTS on_tablet BOOLEAN NOT NULL DEFAULT FALSE;`,
         // Sign-in with Google, Apple or Microsoft: which outside identity opens which account.
         `CREATE TABLE IF NOT EXISTS user_identities (
             id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

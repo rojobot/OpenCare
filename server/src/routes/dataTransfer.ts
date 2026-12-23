@@ -1,4 +1,5 @@
 import { germanError } from '../lib/i18n';
+import { parseTimeOfDay } from '../lib/dayBook';
 import { Router, Response } from 'express';
 import { getClient, query } from '../db';
 import { authMiddleware } from '../middleware/auth';
@@ -439,13 +440,14 @@ router.post('/import', async (req: CircleRequest, res: Response) => {
             }
             await insert('tasks',
                 ['circle_id', 'title', 'description', 'category', 'is_completed', 'due_date', 'frequency', 'priority',
-                    'assigned_to', 'assigned_role', 'completed_at', 'completed_by', 'created_at', 'updated_at'],
+                    'assigned_to', 'assigned_role', 'time_of_day', 'completed_at', 'completed_by', 'created_at', 'updated_at'],
                 [circleId, row.title, textOrNull(row.description),
                     typeof row.category === 'string' && row.category ? row.category : 'other',
                     boolOr(row.is_completed, false), row.due_date ?? null,
                     textOrNull(row.frequency), textOrNull(row.priority),
                     JSON.stringify(filterMemberIds(row.assigned_to)),
                     (TASK_ROLES as readonly unknown[]).includes(row.assigned_role) ? row.assigned_role : null,
+                    parseTimeOfDay(row.time_of_day) ?? null,
                     row.completed_at ?? null, await userOrNull(row.completed_by),
                     tsOrNow(row.created_at), tsOrNow(row.updated_at)]
             );
@@ -476,11 +478,12 @@ router.post('/import', async (req: CircleRequest, res: Response) => {
                 continue;
             }
             await insert('circle_notes',
-                ['circle_id', 'author_name', 'content', 'color', 'expires_at', 'created_at'],
+                ['circle_id', 'author_name', 'content', 'color', 'on_tablet', 'expires_at', 'created_at'],
                 [circleId,
                     (typeof row.author_name === 'string' && row.author_name.trim()) ? row.author_name.slice(0, 100) : 'Import',
                     row.content.slice(0, 500),
                     typeof row.color === 'string' && row.color ? row.color : 'yellow',
+                    boolOr(row.on_tablet, false),
                     row.expires_at ?? null, tsOrNow(row.created_at)]
             );
             bump(imported, 'circle_notes');

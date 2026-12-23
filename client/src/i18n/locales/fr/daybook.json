@@ -1,0 +1,200 @@
+{
+  "assistant": "Rex",
+  "tabs": {
+    "label": "Pages",
+    "today": "Aujourd'hui",
+    "people": "Proches",
+    "health": "Santé",
+    "notes": "Notes",
+    "radio": "Radio"
+  },
+  "part": {
+    "morning": "Matin",
+    "afternoon": "Après-midi",
+    "evening": "Soir",
+    "night": "Nuit"
+  },
+  "dayPart": {
+    "morning": "{{day}} matin, {{time}}",
+    "afternoon": "{{day}} après-midi, {{time}}",
+    "evening": "{{day}} soir, {{time}}",
+    "night": "{{day}}, la nuit, {{time}}"
+  },
+  "talk": "Parler à {{name}}",
+  "whisper": "Chuchoter",
+  "help": "J'ai besoin d'aide",
+  "more": "Suite ({{page}} sur {{pages}})",
+  "offline": "Hors ligne depuis {{time}}. Voici ce que je savais alors.",
+  "loading": "Un instant...",
+  "saveError": "Je n'ai pas pu l'enregistrer. Veuillez réessayer.",
+  "weather": {
+    "clear": "Dégagé",
+    "partlyCloudy": "Quelques nuages",
+    "cloudy": "Nuageux",
+    "fog": "Brouillard",
+    "drizzle": "Bruine",
+    "rain": "Pluie",
+    "snow": "Neige",
+    "storm": "Orage"
+  },
+  "pills": {
+    "morning": "Pilules du matin",
+    "midday": "Pilules du midi",
+    "evening": "Pilules du soir",
+    "bedtime": "Pilules du coucher"
+  },
+  "next": {
+    "late": "En retard",
+    "now": "Maintenant",
+    "soon": "Bientôt",
+    "next": "Ensuite",
+    "nothing": "Plus rien à faire",
+    "at": "à {{time}}",
+    "in": "à {{time}}, dans {{minutes}} minutes"
+  },
+  "myDay": {
+    "title": "Ma journée",
+    "count": "{{done}} sur {{total}} faits",
+    "empty": "Rien sur votre liste aujourd'hui.",
+    "done": "Fait\n{{time}}",
+    "late": "En retard\n{{time}}",
+    "next": "Ensuite\n{{time}}",
+    "due": "Maintenant\n{{time}}",
+    "missed": "Non coché\n{{time}}",
+    "anytime": "N'importe quand"
+  },
+  "rows": {
+    "note": "Note de {{name}} :",
+    "noteOnly": "Note :",
+    "dinner": "Souper :"
+  },
+  "sugar": "Glycémie",
+  "today": "Aujourd'hui",
+  "dose": {
+    "ask": "Je coche : {{name}} ?",
+    "yes": "Oui, cochez",
+    "no": "Non, pas encore",
+    "hint": "Si vous changez d'avis, vous pouvez décocher sur la page Aujourd'hui.",
+    "undoAsk": "Décocher : {{name}} ?",
+    "undoYes": "Oui, décochez",
+    "undoNo": "Non, laissez",
+    "earlyTitle": "Pas encore",
+    "early": "C'est pour {{time}}. Je vous préviendrai.",
+    "missedTitle": "C'était pour {{time}}",
+    "missed": "Ce n'est pas coché. Demandez à votre famille ou à votre pharmacien avant de le prendre maintenant.",
+    "ok": "D'accord"
+  },
+  "with": {
+    "with": "en mangeant",
+    "without": "à jeun"
+  },
+  "message": {
+    "title": "Un message pour vous",
+    "ok": "D'accord, compris",
+    "again": "Réécouter"
+  },
+  "people": {
+    "title": "Proches",
+    "canCall": "Touchez Appeler. Je vous demanderai d'abord.",
+    "numbers": "Appelez ces numéros avec votre téléphone.",
+    "phone": "Appeler",
+    "ask": "J'appelle {{name}} maintenant ?",
+    "yes": "Oui, appelez {{name}}",
+    "no": "Non",
+    "empty": "Pas encore de numéros. Votre famille peut les ajouter.",
+    "noNumber": "Pas encore de numéro",
+    "visiting": "Je suis en visite",
+    "roles": {
+      "family": "Famille",
+      "neighbor": "Voisinage",
+      "aide": "Aide à domicile",
+      "nurse": "Soins infirmiers",
+      "doctor": "Médecin",
+      "physio": "Physiothérapie",
+      "pharmacy": "Pharmacie",
+      "other": "Contact"
+    }
+  },
+  "health": {
+    "title": "Santé",
+    "subtitle": "Médicaments de {{name}}, modifiés le {{date}}",
+    "allergies": "Allergies :",
+    "noAllergies": "aucune notée",
+    "morning": "Matin",
+    "midday": "Midi",
+    "evening": "Soir",
+    "bedtime": "Coucher",
+    "prn": "Seulement au besoin",
+    "empty": "Aucun médicament noté.",
+    "refill": "À renouveler bientôt",
+    "daysLeft": "{{name}} : environ {{count}} jours",
+    "low": "{{name}} : il en reste peu",
+    "bp": "Tension",
+    "weight": "Poids",
+    "read": "Lire mes médicaments",
+    "emergency": "Fiche d'urgence"
+  },
+  "notes": {
+    "title": "Notes",
+    "subtitle": "De votre famille",
+    "shopping": "Liste de courses",
+    "empty": "Pas de note aujourd'hui.",
+    "read": "Lisez-les-moi"
+  },
+  "shopping": {
+    "title": "Liste de courses",
+    "toBuy": "À acheter : {{count}}",
+    "empty": "Rien à acheter.",
+    "usual": "Touchez un article habituel pour l'ajouter :",
+    "added": "J'ai ajouté : {{name}}.",
+    "already": "Déjà sur la liste : {{name}}.",
+    "undo": "Annuler",
+    "bought": "Acheté",
+    "items": {
+      "a": "Lait",
+      "b": "Pain",
+      "c": "Œufs",
+      "d": "Beurre",
+      "e": "Pommes",
+      "f": "Mouchoirs"
+    }
+  },
+  "radio": {
+    "soon": "Bientôt",
+    "hint": "La musique, la radio et les livres seront ici."
+  },
+  "night": {
+    "title": "C'est l'heure de dormir",
+    "tomorrow": "Demain, {{day}}",
+    "nothing": "Rien de prévu.",
+    "help": "Si vous avez besoin d'aide, touchez le bouton rouge."
+  },
+  "say": {
+    "morning": "Bonjour, {{name}}.",
+    "afternoon": "Bon après-midi, {{name}}.",
+    "evening": "Bonsoir, {{name}}.",
+    "night": "Bonsoir, {{name}}.",
+    "next": "{{what}} à {{time}}.",
+    "late": "{{what}}, c'était à {{time}}. Est-ce fait ?",
+    "clear": "Vous n'avez plus rien à faire aujourd'hui.",
+    "people": "À qui voulez-vous parler ?",
+    "health": "Voici vos médicaments, tels que votre famille les a notés.",
+    "notes": "Je peux vous lire vos notes.",
+    "shopping": "Votre famille voit aussi cette liste.",
+    "radio": "Cette page n'est pas encore prête.",
+    "sleep": "Heures calmes jusqu'à {{time}}. Dormez bien, {{name}}."
+  },
+  "settings": {
+    "title": "Style de l'écran",
+    "daybook": "Journal",
+    "classic": "OpenCare",
+    "theme": "Couleurs le jour",
+    "light": "Clair",
+    "dark": "Sombre",
+    "canCall": "Cet appareil peut téléphoner",
+    "canCallHint": "Oui : un bouton Appeler qui demande d'abord. Non : les numéros s'affichent, à composer sur un téléphone.",
+    "quiet": "Heures calmes (page de nuit)",
+    "from": "De",
+    "to": "À"
+  }
+}

@@ -24,12 +24,13 @@
   "delete": "Diese Notiz entfernen",
   "deleted": "Notiz entfernt",
   "added": "Notiz angeheftet",
-  "emptyHint": "Hinterlassen Sie eine Notiz für die Familie. Sie erscheint hier und am Kiosk.",
+  "emptyHint": "Hinterlassen Sie der Familie eine kleine Notiz. Mit «Auch auf dem Tablet der Person anzeigen» erscheint sie auch dort.",
   "by": "von {{name}}",
   "age": {
     "now": "Gerade eben",
     "minutes": "Vor {{count}} Min.",
     "hours": "Vor {{count}} Std.",
     "days": "Vor {{count}} T."
-  }
+  },
+  "onTablet": "Auch auf dem Tablet der Person anzeigen"
 }

@@ -55,8 +55,16 @@ await call('POST', '/api/events', { title: 'Dr. Example, yearly check-up', categ
 await call('POST', '/api/events', { title: 'Tom for lunch', category: 'visit', start_time: at(1, '12:00'), end_time: at(1, '13:30') });
 await call('POST', '/api/tasks', { title: 'Water the plants' });
 await call('POST', '/api/tasks', { title: 'Call Sarah' });
+// The resident's own routine and a note, both shown on the Day Book tablet.
+for (const [title, time_of_day] of [['Breakfast', '08:15'], ['Lunch', '12:30'], ['Short walk', null]]) {
+    await call('POST', '/api/tasks', { title, category: 'routine', frequency: 'Quotidien', time_of_day });
+}
+await call('POST', '/api/notes', { content: "Fish pie for dinner. I'll bring it at 6.", on_tablet: true });
+await call('PUT', '/api/circles/current/recipient', { allergies: 'Penicillin, sticking plasters' }).catch(() => call('PUT', `/api/circles/${headers['X-Circle-Id']}/recipient`, { allergies: 'Penicillin, sticking plasters' }));
+await call('POST', '/api/vitals', { type: 'bp', value: 132, value2: 78, unit: 'mmHg' });
+await call('POST', '/api/vitals', { type: 'glucose', value: 6.4, unit: 'mmol/L' });
 for (const name of ['Milk', 'Bread', 'Bananas']) await call('POST', '/api/shopping', { name });
-await call('POST', '/api/contacts', { name: 'Tom Smith', type: 'family', phone: '555-0101' });
-await call('POST', '/api/contacts', { name: 'Dr. Example', type: 'doctor', phone: '555-0102' });
+await call('POST', '/api/contacts', { name: 'Tom Smith', category: 'family', phone: '555-0101' });
+await call('POST', '/api/contacts', { name: 'Dr. Example', category: 'doctor', phone: '555-0102' });
 
 console.log(`Test home ready at ${base}. Sign in as ${email} with your SEED_PASSWORD.`);

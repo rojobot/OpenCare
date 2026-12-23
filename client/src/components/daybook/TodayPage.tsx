@@ -1,0 +1,124 @@
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { BellRing, CalendarDays, Check, CircleCheck, StickyNote, UserRound, UtensilsCrossed } from 'lucide-react';
+import { formatClock, intlLocale } from '../../i18n/format';
+import { formatVital, type UnitSystem } from '../../lib/units';
+import { nextThing, partOfDay, readTitle, type BookEvent, type DayItem } from '../../lib/dayBook';
+import { firstName, itemName, OfflineLine, sameDay, u, usePages, weatherKey, weekday, WeatherIcon, type PageProps } from './shared';
+
+interface TodayProps extends PageProps {
+    items: DayItem[];
+    events: BookEvent[];
+    units: UnitSystem;
+    onItem: (item: DayItem) => void;
+}
+
+const TodayPage: React.FC<TodayProps> = ({ data, now, weather, offlineSince, items, events, units, onItem }) => {
+    const { t } = useTranslation(['daybook', 'common']);
+    const next = nextThing(items, events, now);
+    const upcoming = data.upcoming.filter((e) => readTitle(e.title).kind === null);
+
+    const rows = [
+        ...events.filter((e) => e !== next?.event && readTitle(e.title).kind === null && new Date(e.end_time ?? e.start_time) >= now)
+            .map((e) => ({ key: `e-${e.id}`, icon: e.category === 'medical' ? CalendarDays : UserRound, bold: formatClock(e.start_time), text: e.title })),
+        ...events.filter((e) => readTitle(e.title).kind === 'dinner')
+            .map((e) => ({ key: `d-${e.id}`, icon: UtensilsCrossed, bold: t('daybook:rows.dinner'), text: readTitle(e.title).text })),
+        ...events.filter((e) => readTitle(e.title).kind === 'note')
+            .map((e) => ({ key: `n-${e.id}`, icon: StickyNote, bold: t('daybook:rows.noteOnly'), text: readTitle(e.title).text })),
+        ...data.notes.map((n) => ({ key: n.id, icon: StickyNote, bold: t('daybook:rows.note', { name: firstName(n.author_name) }), text: n.content })),
+        ...upcoming.slice(0, 3).map((e) => {
+            const at = new Date(e.start_time);
+            return { key: `u-${e.id}-${e.start_time}`, icon: CalendarDays, bold: `${weekday(at)} ${formatClock(at)}`, text: e.title };
+        }),
+    ];
+    const rowPages = usePages(rows, 3);
+    // Done items leave the first page as soon as the list is too long for it.
+    const fits = items.length <= 5;
+    const dayPages = usePages(fits ? items : [...items.filter((i) => i.state !== 'done'), ...items.filter((i) => i.state === 'done')], 5);
+
+    const sugar = data.vitals.find((v) => v.type === 'glucose' && sameDay(new Date(v.measured_at), now));
+    const nextName = next ? (next.item ? itemName(t, next.item) : next.event?.title ?? '') : '';
+    const minutes = next ? Math.round((next.at.getTime() - now.getTime()) / 60_000) : 0;
+
+    const when = (item: DayItem): string => {
+        if (item.state === 'done') return t('daybook:myDay.done', { time: formatClock(item.doneAt) });
+        if (!item.due) return t('daybook:myDay.anytime');
+        const time = formatClock(item.due);
+        if (item.state === 'missed' || item.state === 'late' || item.state === 'due') return t(`daybook:myDay.${item.state}`, { time });
+        return item.key === next?.item?.key ? t('daybook:myDay.next', { time }) : time;
+    };
+
+    return (
+        <>
+            <section className="db-orient">
+                <div>
+                    <h1 className="db-day">{weekday(now)}</h1>
+                    <p className="db-part">{t(`daybook:part.${partOfDay(now.getHours())}`)}, {formatClock(now)}</p>
+                    <p className="db-date">{new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(now)}</p>
+                </div>
+                {weather && (
+                    <div className="db-weather">
+                        <WeatherIcon weather={weather} size={84} />
+                        <div><p className="db-temp">{Math.round(weather.temp)}°</p><p>{t(`daybook:weather.${weatherKey(weather.code)}`)}</p></div>
+                    </div>
+                )}
+                {sugar && (
+                    <div className="db-card db-sugar">
+                        <b>{t('daybook:sugar')}</b>
+                        <strong>{formatVital('glucose', Number(sugar.value), null, units, intlLocale()).split(' ')[0]}</strong>
+                        <small>{t('daybook:today')} {formatClock(sugar.measured_at)}</small>
+                    </div>
+                )}
+            </section>
+            <OfflineLine since={offlineSince} />
+
+            <section className="db-cols">
+                <div>
+                    {next ? (
+                        <button type="button" className="db-next" disabled={!next.item} style={{ opacity: 1 }} onClick={() => next.item && onItem(next.item)}>
+                            <BellRing style={u(64)} aria-hidden="true" />
+                            <span>
+                                <small>{t(`daybook:next.${next.word}`)}</small>
+                                <strong>{nextName}</strong>
+                                {minutes > 0 && minutes <= 60
+                                    ? t('daybook:next.in', { time: formatClock(next.at), minutes })
+                                    : t('daybook:next.at', { time: formatClock(next.at) })}
+                            </span>
+                        </button>
+                    ) : (
+                        <div className="db-next clear"><CircleCheck style={u(64)} aria-hidden="true" /><strong>{t('daybook:next.nothing')}</strong></div>
+                    )}
+                    {rowPages.shown.map(({ key, icon: Icon, bold, text }) => (
+                        <div key={key} className="db-row"><Icon style={u(44)} aria-hidden="true" /><div><b>{bold}</b> {text}</div></div>
+                    ))}
+                    {rowPages.more}
+                </div>
+                <div>
+                    <h2 className="db-list-title">
+                        {t('daybook:myDay.title')}
+                        {items.length > 0 && <span>{t('daybook:myDay.count', { done: items.filter((i) => i.state === 'done').length, total: items.length })}</span>}
+                    </h2>
+                    {items.length === 0 && <p className="db-row">{t('daybook:myDay.empty')}</p>}
+                    {dayPages.shown.map((item) => (
+                        <button
+                            key={item.key}
+                            type="button"
+                            role="checkbox"
+                            aria-checked={item.state === 'done'}
+                            className="db-check"
+                            data-state={item.state === 'todo' && item.key === next?.item?.key ? 'next' : item.state}
+                            onClick={() => onItem(item)}
+                        >
+                            <span className="db-box">{item.state === 'done' && <Check style={u(36)} strokeWidth={4} aria-hidden="true" />}</span>
+                            <span className="name db-ellipsis">{itemName(t, item)}</span>
+                            <span className="when">{when(item)}</span>
+                        </button>
+                    ))}
+                    {dayPages.more}
+                </div>
+            </section>
+        </>
+    );
+};
+
+export default TodayPage;

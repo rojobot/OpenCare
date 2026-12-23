@@ -11,7 +11,8 @@
     "admin": "Verwaltung",
     "transport": "Transport",
     "home_maintenance": "Haus und Garten",
-    "other": "Sonstige"
+    "other": "Sonstige",
+    "routine": "Tagesablauf der Person (auf dem Tablet)"
   },
   "frequencies": {
     "Une fois": "Ein Mal",
@@ -63,7 +64,9 @@
     "assignees": "Zuweisen (optional)",
     "noMembers": "Noch keine Mitglieder im Kreis.",
     "role": "Einer Rolle zuweisen (optional)",
-    "roleHint": "Alle mit dieser Rolle sehen die Aufgabe, auf ihrer Startseite und im Kiosk-Modus, wenn sie sich anmelden. Familie und Administratoren sehen alle Aufgaben."
+    "roleHint": "Alle mit dieser Rolle sehen die Aufgabe, auf ihrer Startseite und im Kiosk-Modus, wenn sie sich anmelden. Familie und Administratoren sehen alle Aufgaben.",
+    "routineHint": "Erscheint auf dem Tablet der Person unter Mein Tag. Sie kann es dort abhaken.",
+    "timeOfDay": "Uhrzeit (freiwillig)"
   },
   "confirmDelete": "Diese Aufgabe löschen?",
   "errors": {

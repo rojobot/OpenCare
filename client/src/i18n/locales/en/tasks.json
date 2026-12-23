@@ -11,7 +11,8 @@
     "admin": "Paperwork",
     "transport": "Transport",
     "home_maintenance": "Home maintenance",
-    "other": "Other"
+    "other": "Other",
+    "routine": "Resident's routine (on the tablet)"
   },
   "frequencies": {
     "Une fois": "One time",
@@ -63,7 +64,9 @@
     "assignees": "Assign to (optional)",
     "noMembers": "No members in the circle yet.",
     "role": "Assign to a role (optional)",
-    "roleHint": "Everyone with this role sees the task, on their dashboard and on Kiosk mode when they check in. Family and administrators see every task."
+    "roleHint": "Everyone with this role sees the task, on their dashboard and on Kiosk mode when they check in. Family and administrators see every task.",
+    "routineHint": "Shows on the resident's tablet under My day. They can tick it off there.",
+    "timeOfDay": "Time (optional)"
   },
   "confirmDelete": "Delete this task?",
   "errors": {

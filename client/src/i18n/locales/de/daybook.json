@@ -1,0 +1,200 @@
+{
+  "assistant": "Rex",
+  "tabs": {
+    "label": "Seiten",
+    "today": "Heute",
+    "people": "Leute",
+    "health": "Gesundheit",
+    "notes": "Notizen",
+    "radio": "Radio"
+  },
+  "part": {
+    "morning": "Morgen",
+    "afternoon": "Nachmittag",
+    "evening": "Abend",
+    "night": "Nacht"
+  },
+  "dayPart": {
+    "morning": "{{day}}morgen, {{time}}",
+    "afternoon": "{{day}}nachmittag, {{time}}",
+    "evening": "{{day}}abend, {{time}}",
+    "night": "{{day}}nacht, {{time}}"
+  },
+  "talk": "Mit {{name}} reden",
+  "whisper": "Flüstern",
+  "help": "Ich brauche Hilfe",
+  "more": "Weiter ({{page}} von {{pages}})",
+  "offline": "Offline seit {{time}}. Das ist der letzte bekannte Stand.",
+  "loading": "Einen Moment...",
+  "saveError": "Das konnte ich nicht speichern. Bitte versuchen Sie es noch einmal.",
+  "weather": {
+    "clear": "Klar",
+    "partlyCloudy": "Einige Wolken",
+    "cloudy": "Bewölkt",
+    "fog": "Neblig",
+    "drizzle": "Nieselregen",
+    "rain": "Regen",
+    "snow": "Schnee",
+    "storm": "Gewitter"
+  },
+  "pills": {
+    "morning": "Tabletten am Morgen",
+    "midday": "Tabletten am Mittag",
+    "evening": "Tabletten am Abend",
+    "bedtime": "Tabletten zur Nacht"
+  },
+  "next": {
+    "late": "Verspätet",
+    "now": "Jetzt",
+    "soon": "Bald",
+    "next": "Als Nächstes",
+    "nothing": "Nichts mehr zu tun",
+    "at": "um {{time}}",
+    "in": "um {{time}}, in {{minutes}} Minuten"
+  },
+  "myDay": {
+    "title": "Mein Tag",
+    "count": "{{done}} von {{total}} erledigt",
+    "empty": "Heute steht nichts auf Ihrer Liste.",
+    "done": "Erledigt\n{{time}}",
+    "late": "Verspätet\n{{time}}",
+    "next": "Als Nächstes\n{{time}}",
+    "due": "Jetzt\n{{time}}",
+    "missed": "Nicht abgehakt\n{{time}}",
+    "anytime": "Jederzeit"
+  },
+  "rows": {
+    "note": "Notiz von {{name}}:",
+    "noteOnly": "Notiz:",
+    "dinner": "Abendessen:"
+  },
+  "sugar": "Zucker",
+  "today": "Heute",
+  "dose": {
+    "ask": "Soll ich abhaken: {{name}}?",
+    "yes": "Ja, abhaken",
+    "no": "Nein, noch nicht",
+    "hint": "Wenn Sie es sich anders überlegen, können Sie den Haken auf der Seite Heute entfernen.",
+    "undoAsk": "Haken entfernen: {{name}}?",
+    "undoYes": "Ja, entfernen",
+    "undoNo": "Nein, lassen",
+    "earlyTitle": "Noch nicht",
+    "early": "Das ist für {{time}}. Ich sage Ihnen Bescheid.",
+    "missedTitle": "Das war für {{time}}",
+    "missed": "Es ist nicht abgehakt. Fragen Sie bitte Ihre Familie oder Ihre Apotheke, bevor Sie es jetzt nehmen.",
+    "ok": "In Ordnung"
+  },
+  "with": {
+    "with": "zum Essen",
+    "without": "nüchtern"
+  },
+  "message": {
+    "title": "Eine Nachricht für Sie",
+    "ok": "In Ordnung",
+    "again": "Noch einmal hören"
+  },
+  "people": {
+    "title": "Leute",
+    "canCall": "Tippen Sie auf Anrufen. Ich frage zuerst nach.",
+    "numbers": "Rufen Sie diese Nummern mit Ihrem Telefon an.",
+    "phone": "Anrufen",
+    "ask": "Soll ich {{name}} jetzt anrufen?",
+    "yes": "Ja, {{name}} anrufen",
+    "no": "Nein",
+    "empty": "Noch keine Nummern. Ihre Familie kann sie eintragen.",
+    "noNumber": "Noch keine Nummer",
+    "visiting": "Ich bin zu Besuch",
+    "roles": {
+      "family": "Familie",
+      "neighbor": "Nachbarschaft",
+      "aide": "Haushaltshilfe",
+      "nurse": "Pflege",
+      "doctor": "Arztpraxis",
+      "physio": "Physiotherapie",
+      "pharmacy": "Apotheke",
+      "other": "Kontakt"
+    }
+  },
+  "health": {
+    "title": "Gesundheit",
+    "subtitle": "Medikamente von {{name}}, geändert am {{date}}",
+    "allergies": "Allergien:",
+    "noAllergies": "keine eingetragen",
+    "morning": "Morgen",
+    "midday": "Mittag",
+    "evening": "Abend",
+    "bedtime": "Zur Nacht",
+    "prn": "Nur bei Bedarf",
+    "empty": "Keine Medikamente eingetragen.",
+    "refill": "Bald nachbestellen",
+    "daysLeft": "{{name}}: noch etwa {{count}} Tage",
+    "low": "{{name}} geht zur Neige",
+    "bp": "Blutdruck",
+    "weight": "Gewicht",
+    "read": "Medikamente vorlesen",
+    "emergency": "Notfallblatt"
+  },
+  "notes": {
+    "title": "Notizen",
+    "subtitle": "Von Ihrer Familie",
+    "shopping": "Einkaufsliste",
+    "empty": "Heute keine Notizen.",
+    "read": "Lesen Sie mir vor"
+  },
+  "shopping": {
+    "title": "Einkaufsliste",
+    "toBuy": "Zu kaufen: {{count}}",
+    "empty": "Nichts zu kaufen.",
+    "usual": "Tippen Sie auf etwas Übliches:",
+    "added": "Hinzugefügt: {{name}}.",
+    "already": "Schon auf der Liste: {{name}}.",
+    "undo": "Rückgängig",
+    "bought": "Gekauft",
+    "items": {
+      "a": "Milch",
+      "b": "Brot",
+      "c": "Eier",
+      "d": "Butter",
+      "e": "Äpfel",
+      "f": "Taschentücher"
+    }
+  },
+  "radio": {
+    "soon": "Kommt bald",
+    "hint": "Hier gibt es später Musik, Radio und Bücher."
+  },
+  "night": {
+    "title": "Zeit zum Schlafen",
+    "tomorrow": "Morgen, {{day}}",
+    "nothing": "Nichts geplant.",
+    "help": "Wenn Sie Hilfe brauchen, tippen Sie auf den roten Knopf."
+  },
+  "say": {
+    "morning": "Guten Morgen, {{name}}.",
+    "afternoon": "Guten Tag, {{name}}.",
+    "evening": "Guten Abend, {{name}}.",
+    "night": "Guten Abend, {{name}}.",
+    "next": "{{what}} um {{time}}.",
+    "late": "{{what}} war um {{time}}. Ist es erledigt?",
+    "clear": "Heute gibt es nichts mehr zu tun.",
+    "people": "Mit wem möchten Sie sprechen?",
+    "health": "Das sind Ihre Medikamente, so wie Ihre Familie sie eingetragen hat.",
+    "notes": "Ich kann Ihnen Ihre Notizen vorlesen.",
+    "shopping": "Ihre Familie sieht diese Liste auch.",
+    "radio": "Diese Seite ist noch nicht fertig.",
+    "sleep": "Ruhezeit bis {{time}}. Schlafen Sie gut, {{name}}."
+  },
+  "settings": {
+    "title": "Bildschirmstil",
+    "daybook": "Tagebuch",
+    "classic": "OpenCare",
+    "theme": "Farben am Tag",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "canCall": "Dieses Gerät kann telefonieren",
+    "canCallHint": "Ein: ein Knopf Anrufen, der zuerst nachfragt. Aus: die Nummern werden zum Wählen am Telefon gezeigt.",
+    "quiet": "Ruhezeit (Nachtseite)",
+    "from": "Von",
+    "to": "Bis"
+  }
+}

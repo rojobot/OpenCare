@@ -78,9 +78,9 @@ router.post('/', requireJournalWriter, async (req: CircleRequest, res: Response)
         const authorName: string = (userResult.rows[0]?.name || 'Cercle').slice(0, 100);
 
         const result = await query(
-            `INSERT INTO circle_notes (circle_id, author_name, content, color, expires_at)
-             VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-            [req.circleId, authorName, cleanedContent, noteColor, expiresAt]
+            `INSERT INTO circle_notes (circle_id, author_name, content, color, expires_at, on_tablet)
+             VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+            [req.circleId, authorName, cleanedContent, noteColor, expiresAt, req.body.on_tablet === true]
         );
 
         await broadcastToCircle(req.circleId!, { type: 'update', entity: 'notes', action: 'created' });

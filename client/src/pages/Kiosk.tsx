@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -13,6 +13,7 @@ import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { formatClock, intlLocale } from '../i18n/format';
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES } from '../i18n';
 import { cn } from '../lib/utils';
+import DayBook, { type DayBookSettings } from '../components/daybook/DayBook';
 import KioskCompanion from '../components/app/KioskCompanion';
 import KioskEmergency from '../components/app/KioskEmergency';
 import KioskVisitor, { type Visit as KioskVisit } from '../components/app/KioskVisitor';
@@ -108,7 +109,10 @@ interface KioskToday {
 // ── Reglages d'affichage (cote serveur pour un appareil appaire, sinon localStorage) ──
 
 interface KioskLocation { name: string; lat: number; lon: number }
-interface KioskSettings { location: KioskLocation | null; photoBackground: boolean; fontScale: number; language: string | null; browserSpeech: boolean }
+/** 'daybook' : ecran a onglets de la branche family-assistant. 'classic' : l'ecran d'OpenCare. */
+type KioskStyle = 'daybook' | 'classic';
+interface KioskSettings extends DayBookSettings { location: KioskLocation | null; photoBackground: boolean; fontScale: number; language: string | null; browserSpeech: boolean; style: KioskStyle }
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const SETTINGS_KEY = 'opencare.kioskSettings';
 const FONT_SCALES = [1, 1.15, 1.3];
@@ -117,6 +121,11 @@ const normalizeSettings = (raw: Partial<KioskSettings> | null | undefined): Kios
     const loc = raw?.location;
     const scale = Number(raw?.fontScale);
     return {
+        style: raw?.style === 'classic' ? 'classic' : 'daybook',
+        theme: raw?.theme === 'dark' ? 'dark' : 'light',
+        canCall: raw?.canCall === true,
+        quietStart: TIME_RE.test(raw?.quietStart ?? '') ? raw!.quietStart! : '21:00',
+        quietEnd: TIME_RE.test(raw?.quietEnd ?? '') ? raw!.quietEnd! : '07:00',
         location: loc && typeof loc.lat === 'number' && typeof loc.lon === 'number' && typeof loc.name === 'string' ? loc : null,
         photoBackground: Boolean(raw?.photoBackground),
         // Dictee de "Demandez-moi" par le navigateur (sort la voix du serveur) : choix explicite d'un aidant.
@@ -174,6 +183,10 @@ const fetchWeather = async (loc: KioskLocation, fahrenheit: boolean): Promise<We
 
 interface GeoResult { id: number; name: string; latitude: number; longitude: number; admin1?: string; country?: string }
 
+// References stables : une nouvelle liste vide a chaque rendu rechargerait la page sans fin.
+const NO_INTAKES: KioskIntake[] = [];
+const NO_EVENTS: KioskEvent[] = [];
+
 const HERO_IMAGE = `${import.meta.env.BASE_URL}kiosk/hero.jpg`;
 
 // ── Photo ronde avec initiale de repli (ce que le proche cherche en premier) ──
@@ -191,13 +204,29 @@ const PersonPhoto: React.FC<{ name: string; url: string | null; size: number }> 
         </div>
     );
 
+function SettingChoice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (value: T) => void }) {
+    return (
+        <div className="space-y-2">
+            <p className="font-bold" style={{ fontSize: 20 }}>{label}</p>
+            <div className="grid grid-cols-2 gap-2">
+                {options.map(([id, text]) => (
+                    <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)} className="min-h-[52px] rounded-xl font-bold"
+                        style={{ fontSize: 18, backgroundColor: value === id ? C.blue : C.bg, color: value === id ? '#fff' : C.text, border: `1px solid ${C.border}` }}>
+                        {text}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 interface KioskProps {
     /** Appareil appaire (token) ou null pour la session d'un membre du cercle. */
     device: PairedDevice | null;
 }
 
 const Kiosk: React.FC<KioskProps> = ({ device }) => {
-    const { t, i18n } = useTranslation(['kiosk', 'medications']);
+    const { t, i18n } = useTranslation(['kiosk', 'medications', 'daybook']);
     const navigate = useNavigate();
     const [now, setNow] = useState(new Date());
     const [today, setToday] = useState<KioskToday | null>(null);
@@ -247,7 +276,7 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
         return () => clearInterval(id);
     }, []);
 
-    const loadToday = async () => {
+    const loadToday = useCallback(async () => {
         try {
             const res = await api.get<{ success: boolean; data: KioskToday }>('/api/kiosk/today');
             if (res.success) {
@@ -261,7 +290,7 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
         } catch (e) {
             console.error('Kiosk load error:', e);
         }
-    };
+    }, [device]);
 
     // Chargement initial + toutes les 5 min + temps reel (tablette et telephone restent synchronises)
     useEffect(() => {
@@ -288,6 +317,8 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
             window.speechSynthesis.speak(utter);
         } catch { /* pas de synthese vocale : le rappel reste a l ecran */ }
     });
+
+    const closeReminder = useCallback(() => setReminderOpen(false), []);
 
     // Persistance des reglages : serveur (appareil) ou localStorage (session membre)
     const updateSettings = (patch: Partial<KioskSettings>) => {
@@ -529,6 +560,8 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
     const tile: React.CSSProperties = { backgroundColor: C.card, border: `1px solid ${C.border}`, color: C.text };
     const sectionTitle = (color: string): React.CSSProperties => ({ ...fs(24), color, fontWeight: 800 });
     const isPhone = device?.kind === 'phone';
+    // Le telephone du proche garde l'ecran d'OpenCare : cinq onglets n'y tiennent pas.
+    const dayBook = settings.style === 'daybook' && !isPhone;
     // En plein ecran, la tablette murale occupe toute la largeur : des marges
     // vides sur un ecran de 55 pouces ne servent personne. Hors plein ecran, la
     // largeur reste bornee pour rester lisible dans une fenetre de navigateur.
@@ -537,6 +570,27 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
     return (
         // overflow-x-clip : rien ne doit depasser la largeur de l'ecran, sinon l'iPad garde un zoom apres rotation.
         <div className="relative min-h-screen overflow-x-clip font-kiosk" style={rootStyle}>
+            {dayBook ? (
+                <DayBook
+                    now={now}
+                    recipientName={recipient?.first_name ?? ''}
+                    intakes={today?.intakes_today ?? NO_INTAKES}
+                    events={today?.events_today ?? NO_EVENTS}
+                    weather={weather}
+                    units={today?.unit_system === 'imperial' ? 'imperial' : 'metric'}
+                    settings={settings}
+                    source={device?.kind ?? 'kiosk'}
+                    reminder={reminderOpen}
+                    onReminderShown={closeReminder}
+                    helpBusy={sending !== null}
+                    onHelp={() => void sendStatus('help')}
+                    onTalk={() => setCompanionOpen(true)}
+                    onVisitor={() => setVisitorOpen(true)}
+                    onEmergency={() => setEmergencyOpen(true)}
+                    onFamily={() => withPin(() => setSettingsOpen(true))}
+                    reload={loadToday}
+                />
+            ) : (<>
             <div className={cn('mx-auto flex min-h-screen w-full flex-col gap-4 px-4 pb-40 pt-3 sm:gap-5 sm:px-6 lg:px-8', widthClass)}>
                 {/* Barre du haut : marque, date, heure, plein ecran */}
                 <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-2 sm:px-5" style={tile}>
@@ -891,6 +945,7 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
                     </button>
                 </div>
             </div>
+            </>)}
 
             {/* Fiche urgence (plein ecran) */}
             {emergencyOpen && (
@@ -923,7 +978,7 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
 
             {/* Confirmation plein ecran, exactement 5 secondes */}
             {/* Rappel de prise (escalade niveau 1) : une seule action, calme */}
-            {reminderOpen && meds.due_now.length > 0 && (
+            {!dayBook && reminderOpen && meds.due_now.length > 0 && (
                 <div className="fixed inset-0 z-[95] flex flex-col items-center justify-center gap-6 p-8 text-center font-kiosk" style={{ backgroundColor: C.bg, color: C.text }} role="alertdialog" aria-labelledby="kiosk-reminder-title">
                     <div className="flex h-36 w-36 items-center justify-center rounded-full" style={{ backgroundColor: C.blue }}>
                         <Pill className="h-20 w-20 text-white" aria-hidden="true" />
@@ -1072,6 +1127,36 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
                                 <X className="h-6 w-6" />
                             </button>
                         </div>
+
+                        {/* Style de l'ecran : Day Book ou OpenCare */}
+                        {!isPhone && (
+                            <div className="mb-6 space-y-4">
+                                <SettingChoice label={t('daybook:settings.title')} value={settings.style} onChange={(style) => updateSettings({ style })}
+                                    options={[['daybook', t('daybook:settings.daybook')], ['classic', t('daybook:settings.classic')]]} />
+                                {dayBook && (
+                                    <>
+                                        <SettingChoice label={t('daybook:settings.theme')} value={settings.theme} onChange={(theme) => updateSettings({ theme })}
+                                            options={[['light', t('daybook:settings.light')], ['dark', t('daybook:settings.dark')]]} />
+                                        <label className="flex items-start gap-3" style={{ fontSize: 18 }}>
+                                            <input type="checkbox" className="mt-1 h-6 w-6 shrink-0" checked={settings.canCall} onChange={(e) => updateSettings({ canCall: e.target.checked })} />
+                                            <span><b>{t('daybook:settings.canCall')}</b><br />{t('daybook:settings.canCallHint')}</span>
+                                        </label>
+                                        <div style={{ fontSize: 18 }}>
+                                            <p className="mb-2 font-bold">{t('daybook:settings.quiet')}</p>
+                                            <div className="flex flex-wrap gap-4">
+                                                {(['quietStart', 'quietEnd'] as const).map((key) => (
+                                                    <label key={key} className="flex items-center gap-2">
+                                                        {t(key === 'quietStart' ? 'daybook:settings.from' : 'daybook:settings.to')}
+                                                        <input type="time" value={settings[key]} onChange={(e) => { if (TIME_RE.test(e.target.value)) updateSettings({ [key]: e.target.value }); }}
+                                                            className="rounded-xl px-3 py-2" style={{ border: `1px solid ${C.border}`, backgroundColor: C.bg }} />
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        )}
 
                         {/* Taille du texte */}
                         <div className="space-y-2">

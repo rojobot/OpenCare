@@ -16,6 +16,7 @@ import { loadRules, createHelpRequest, resolveTargets } from '../lib/escalation'
 import { fetchImmichRandomPhoto } from '../services/integrations/immich';
 import { checkIn, checkOut, addVisitNote, VISITOR_TYPES, VisitorType } from '../lib/visits';
 import { VISITOR_TASK_ROLE, kioskTaskScope } from '../lib/taskRoles';
+import { dayBookSettings } from '../lib/dayBook';
 import { assertSafeIntegrationUrl, UnsafeUrlError } from '../utils/urlGuard';
 import { langFromRequest, pickLang, textLang, type TextLang, type Lang } from '../lib/i18n';
 
@@ -507,6 +508,7 @@ router.put('/device/settings', kioskOrMember(), requireDevice, async (req: Kiosk
                 ? { name: loc.name.slice(0, 100), lat: loc.lat, lon: loc.lon }
                 : null;
         }
+        Object.assign(patch, dayBookSettings(body));
         if ('photoBackground' in body) patch.photoBackground = body.photoBackground === true;
         // Une tablette reglee en espagnol restait en francais : toute langue de l'interface est gardee.
         if ('language' in body) patch.language = pickLang(body.language);

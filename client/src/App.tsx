@@ -1,3 +1,4 @@
+import React from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './contexts/AuthContext';
@@ -11,7 +12,6 @@ import CareLink from './pages/CareLink';
 import Emergency from './pages/Emergency';
 import Handover from './pages/Handover';
 import ConsultationPrep from './pages/ConsultationPrep';
-import KioskGate from './pages/KioskGate';
 import Onboarding from './pages/Onboarding';
 import Dashboard from './pages/Dashboard';
 import Journal from './pages/Journal';
@@ -30,6 +30,9 @@ import Visitors from './pages/Visitors';
 import CarePlan from './pages/CarePlan';
 import Settings from './pages/Settings';
 import Integrations from './pages/Integrations';
+
+// Its own file: the tablet and the caregiver app rarely run on the same screen.
+const KioskGate = React.lazy(() => import('./pages/KioskGate'));
 
 function App() {
     const { isAuthenticated, loading } = useAuth();
@@ -62,8 +65,9 @@ function App() {
     }
     // Ecrans patient (tablette murale, telephone du proche) : un appareil
     // appaire n'a pas de session d'aidant, la garde decide avant l'auth.
-    if (location.pathname === '/kiosk' || location.pathname === '/myday' || location.pathname === '/kiosk/pair') {
-        return <KioskGate />;
+    // Browsers remember an old redirect to "/kiosk/": the final slash changes nothing.
+    if (/^\/(kiosk|myday|kiosk\/pair)\/?$/.test(location.pathname)) {
+        return <React.Suspense fallback={null}><KioskGate /></React.Suspense>;
     }
     // Mot de passe oublie : pages publiques, hors session.
     if (location.pathname === '/forgot-password' || location.pathname === '/reset-password') {

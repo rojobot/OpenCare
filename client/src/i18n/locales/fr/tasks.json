@@ -11,7 +11,8 @@
     "admin": "Administratif",
     "transport": "Transport",
     "home_maintenance": "Entretien de la maison",
-    "other": "Autre"
+    "other": "Autre",
+    "routine": "Routine de la personne (sur la tablette)"
   },
   "frequencies": {
     "Une fois": "Une fois",
@@ -63,7 +64,9 @@
     "assignees": "Assigner à (facultatif)",
     "noMembers": "Aucun membre dans le cercle pour le moment.",
     "role": "Confier à un rôle (facultatif)",
-    "roleHint": "Tous les membres de ce rôle voient la tâche, sur leur tableau de bord et sur le mode Kiosk quand ils signalent leur arrivée. La famille et les administrateurs voient toutes les tâches."
+    "roleHint": "Tous les membres de ce rôle voient la tâche, sur leur tableau de bord et sur le mode Kiosk quand ils signalent leur arrivée. La famille et les administrateurs voient toutes les tâches.",
+    "routineHint": "S'affiche sur la tablette de la personne, dans Ma journée. Elle peut la cocher elle-même.",
+    "timeOfDay": "Heure (facultatif)"
   },
   "confirmDelete": "Supprimer cette tâche ?",
   "errors": {

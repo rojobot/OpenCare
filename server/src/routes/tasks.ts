@@ -9,6 +9,7 @@ import {
 } from '../middleware/circle';
 import { toNullIfEmpty } from '../lib/normalize';
 import { broadcastToCircle } from '../lib/broadcaster';
+import { parseTimeOfDay } from '../lib/dayBook';
 import { editAction, logChange } from '../lib/changeLog';
 import { parseTaskRole, taskLogAudience, visibleTasks } from '../lib/taskRoles';
 
@@ -18,7 +19,7 @@ const router = Router();
 router.use(authMiddleware);
 router.use(circleMiddleware);
 
-const TASK_CATEGORIES = ['shopping', 'pharmacy', 'laundry', 'admin', 'transport', 'home_maintenance', 'other'] as const;
+const TASK_CATEGORIES = ['shopping', 'pharmacy', 'laundry', 'admin', 'transport', 'home_maintenance', 'routine', 'other'] as const;
 
 const normalizeCategory = (value: unknown): string => {
     return typeof value === 'string' && (TASK_CATEGORIES as readonly string[]).includes(value)
@@ -137,7 +138,7 @@ router.get('/statistics', async (req: CircleRequest, res: Response) => {
 // Create task (admin and family)
 router.post('/', requireContentWriter, async (req: CircleRequest, res: Response) => {
     try {
-        const { title, description, category, due_date, frequency, priority, assigned_to, assigned_role } = req.body;
+        const { title, description, category, due_date, frequency, priority, assigned_to, assigned_role, time_of_day } = req.body;
 
         const cleanedTitle = typeof title === 'string' ? title.trim() : '';
         if (!cleanedTitle) {
@@ -147,10 +148,12 @@ router.post('/', requireContentWriter, async (req: CircleRequest, res: Response)
         const assignedTo = sanitizeAssignedTo(assigned_to);
         await ensureMembersBelongToCircle(assignedTo, req.circleId!);
         const assignedRole = parseTaskRole(assigned_role ?? null);
+        const timeOfDay = parseTimeOfDay(time_of_day);
+        if (timeOfDay === undefined) return res.status(400).json({ success: false, error: 'Invalid time' });
 
         const result = await query(
-            `INSERT INTO tasks (circle_id, title, description, category, due_date, frequency, priority, assigned_to, assigned_role)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9) RETURNING *`,
+            `INSERT INTO tasks (circle_id, title, description, category, due_date, frequency, priority, assigned_to, assigned_role, time_of_day)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10) RETURNING *`,
             [
                 req.circleId,
                 cleanedTitle,
@@ -161,6 +164,7 @@ router.post('/', requireContentWriter, async (req: CircleRequest, res: Response)
                 toNullIfEmpty(priority),
                 JSON.stringify(assignedTo),
                 assignedRole,
+                timeOfDay,
             ]
         );
 
@@ -236,7 +240,7 @@ router.put('/:id/complete', requireJournalWriter, async (req: CircleRequest, res
 router.put('/:id', requireContentWriter, async (req: CircleRequest, res: Response) => {
     try {
         const { id } = req.params;
-        const { title, description, category, is_completed, due_date, frequency, priority, assigned_to, assigned_role } = req.body;
+        const { title, description, category, is_completed, due_date, frequency, priority, assigned_to, assigned_role, time_of_day } = req.body;
 
         const existingResult = await query(
             'SELECT * FROM tasks WHERE id = $1 AND circle_id = $2',
@@ -271,6 +275,11 @@ router.put('/:id', requireContentWriter, async (req: CircleRequest, res: Respons
             pushUpdate('category', normalizeCategory(category));
         }
 
+        if (time_of_day !== undefined) {
+            const timeOfDay = parseTimeOfDay(time_of_day);
+            if (timeOfDay === undefined) return res.status(400).json({ success: false, error: 'Invalid time' });
+            pushUpdate('time_of_day', timeOfDay);
+        }
         if (due_date !== undefined) {
             pushUpdate('due_date', toNullIfEmpty(due_date));
         }

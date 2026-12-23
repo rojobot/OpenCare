@@ -24,12 +24,13 @@
   "delete": "Remove this note",
   "deleted": "Note removed from the fridge",
   "added": "Note stuck on the fridge",
-  "emptyHint": "Leave a little note for the family : it shows up here and on the kiosk display.",
+  "emptyHint": "Leave a little note for the family. Tick 'Show it on the resident's tablet too' to put it there as well.",
   "by": "by {{name}}",
   "age": {
     "now": "just now",
     "minutes": "{{count}} min ago",
     "hours": "{{count}} h ago",
     "days": "{{count}} d ago"
-  }
+  },
+  "onTablet": "Show it on the resident's tablet too"
 }

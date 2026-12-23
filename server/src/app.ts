@@ -36,6 +36,7 @@ import dataTransferRoutes from './routes/dataTransfer';
 import notificationsRoutes from './routes/notifications';
 import calendarRoutes from './routes/calendar';
 import integrationsRoutes from './routes/integrations';
+import dayBookRoutes from './routes/dayBook';
 import oauthRoutes, { householdRouter } from './routes/oauth';
 import notesRoutes from './routes/notes';
 import aiRoutes from './routes/ai';
@@ -227,6 +228,7 @@ app.use('/api/documents', documentsRoutes);
 app.use('/api/contacts', contactsRoutes);
 app.use('/api/caregiver-links', caregiverLinksRoutes);
 app.use('/api/emergency', emergencyRoutes);
+app.use('/api/kiosk/day-book', dayBookRoutes);
 app.use('/api/kiosk', kioskRoutes);
 app.use('/api/visits', visitsRoutes);
 app.use('/api/insights', insightsRoutes);
@@ -252,7 +254,8 @@ app.use('/api/companion', companionRoutes);
 // as the API, so the app is reachable from any device on the LAN via http://<ip>:3000.
 if (process.env.SERVE_CLIENT_DIR) {
     const clientDir = path.resolve(process.env.SERVE_CLIENT_DIR);
-    app.use(express.static(clientDir));
+    // No redirect: /kiosk is a page, but also a folder of pictures, and "/kiosk/" is not a page.
+    app.use(express.static(clientDir, { redirect: false }));
     // SPA fallback: any non-API GET returns index.html (client-side routing).
     app.get(/^(?!\/api\/|\/health|\/ws).*/, (req, res, next) => {
         if (req.method !== 'GET') return next();

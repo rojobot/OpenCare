@@ -1,0 +1,200 @@
+{
+  "assistant": "Rex",
+  "tabs": {
+    "label": "Pages",
+    "today": "Today",
+    "people": "People",
+    "health": "Health",
+    "notes": "Notes",
+    "radio": "Radio"
+  },
+  "part": {
+    "morning": "Morning",
+    "afternoon": "Afternoon",
+    "evening": "Evening",
+    "night": "Night"
+  },
+  "dayPart": {
+    "morning": "{{day}} morning, {{time}}",
+    "afternoon": "{{day}} afternoon, {{time}}",
+    "evening": "{{day}} evening, {{time}}",
+    "night": "{{day}} night, {{time}}"
+  },
+  "talk": "Talk to {{name}}",
+  "whisper": "Whisper",
+  "help": "I need help",
+  "more": "More ({{page}} of {{pages}})",
+  "offline": "Offline since {{time}}. Showing what I knew then.",
+  "loading": "One moment...",
+  "saveError": "I couldn't save that. Please try again.",
+  "weather": {
+    "clear": "Clear",
+    "partlyCloudy": "Some clouds",
+    "cloudy": "Cloudy",
+    "fog": "Foggy",
+    "drizzle": "Drizzle",
+    "rain": "Rain",
+    "snow": "Snow",
+    "storm": "Storm"
+  },
+  "pills": {
+    "morning": "Morning pills",
+    "midday": "Midday pills",
+    "evening": "Evening pills",
+    "bedtime": "Bedtime pills"
+  },
+  "next": {
+    "late": "Late",
+    "now": "Now",
+    "soon": "Soon",
+    "next": "Next",
+    "nothing": "Nothing more to do",
+    "at": "at {{time}}",
+    "in": "at {{time}}, in {{minutes}} minutes"
+  },
+  "myDay": {
+    "title": "My day",
+    "count": "{{done}} of {{total}} done",
+    "empty": "Nothing on your list today.",
+    "done": "Done\n{{time}}",
+    "late": "Late\n{{time}}",
+    "next": "Next\n{{time}}",
+    "due": "Now\n{{time}}",
+    "missed": "Not ticked\n{{time}}",
+    "anytime": "Any time"
+  },
+  "rows": {
+    "note": "Note from {{name}}:",
+    "noteOnly": "Note:",
+    "dinner": "Dinner:"
+  },
+  "sugar": "Sugar",
+  "today": "Today",
+  "dose": {
+    "ask": "Shall I tick off: {{name}}?",
+    "yes": "Yes, tick it off",
+    "no": "No, not yet",
+    "hint": "If you change your mind, you can untick it on the Today page.",
+    "undoAsk": "Take the tick off: {{name}}?",
+    "undoYes": "Yes, take it off",
+    "undoNo": "No, leave it",
+    "earlyTitle": "Not yet",
+    "early": "These are for {{time}}. I will tell you when it is time.",
+    "missedTitle": "This was for {{time}}",
+    "missed": "It is not ticked. Please ask your family or your pharmacist before you take it now.",
+    "ok": "OK"
+  },
+  "with": {
+    "with": "with food",
+    "without": "without food"
+  },
+  "message": {
+    "title": "A message for you",
+    "ok": "OK, got it",
+    "again": "Hear it again"
+  },
+  "people": {
+    "title": "People",
+    "canCall": "Touch Phone to call. I will check with you first.",
+    "numbers": "Use your phone to call these numbers.",
+    "phone": "Phone",
+    "ask": "Shall I phone {{name}} now?",
+    "yes": "Yes, call {{name}}",
+    "no": "No",
+    "empty": "No phone numbers yet. Your family can add them.",
+    "noNumber": "No number yet",
+    "visiting": "I'm visiting",
+    "roles": {
+      "family": "Family",
+      "neighbor": "Neighbour",
+      "aide": "Carer",
+      "nurse": "Nurse",
+      "doctor": "Doctor",
+      "physio": "Physiotherapist",
+      "pharmacy": "Pharmacy",
+      "other": "Contact"
+    }
+  },
+  "health": {
+    "title": "Health",
+    "subtitle": "{{name}}'s medicines, changed {{date}}",
+    "allergies": "Allergies:",
+    "noAllergies": "none written down",
+    "morning": "Morning",
+    "midday": "Midday",
+    "evening": "Evening",
+    "bedtime": "Bedtime",
+    "prn": "Only when needed",
+    "empty": "No medicines written down.",
+    "refill": "Refill soon",
+    "daysLeft": "{{name}}: about {{count}} days left",
+    "low": "{{name}} is running low",
+    "bp": "Blood pressure",
+    "weight": "Weight",
+    "read": "Read my medicines",
+    "emergency": "Emergency sheet"
+  },
+  "notes": {
+    "title": "Notes",
+    "subtitle": "From your family",
+    "shopping": "Shopping list",
+    "empty": "No notes today.",
+    "read": "Read them to me"
+  },
+  "shopping": {
+    "title": "Shopping list",
+    "toBuy": "To buy: {{count}}",
+    "empty": "Nothing to buy.",
+    "usual": "Touch a usual thing to add it:",
+    "added": "I've added: {{name}}.",
+    "already": "Already on the list: {{name}}.",
+    "undo": "Undo",
+    "bought": "Bought",
+    "items": {
+      "a": "Milk",
+      "b": "Bread",
+      "c": "Eggs",
+      "d": "Butter",
+      "e": "Apples",
+      "f": "Tissues"
+    }
+  },
+  "radio": {
+    "soon": "Coming soon",
+    "hint": "Music, radio and books will be here."
+  },
+  "night": {
+    "title": "Time to sleep",
+    "tomorrow": "Tomorrow, {{day}}",
+    "nothing": "Nothing planned.",
+    "help": "If you need help, touch the red button."
+  },
+  "say": {
+    "morning": "Good morning, {{name}}.",
+    "afternoon": "Good afternoon, {{name}}.",
+    "evening": "Good evening, {{name}}.",
+    "night": "Hello, {{name}}.",
+    "next": "{{what}} at {{time}}.",
+    "late": "{{what}} was at {{time}}. Have you done it?",
+    "clear": "You have nothing more to do today.",
+    "people": "Who would you like to talk to?",
+    "health": "These are your medicines, just as your family wrote them down.",
+    "notes": "I can read your notes to you.",
+    "shopping": "Your family see this list too.",
+    "radio": "This page is not ready yet.",
+    "sleep": "Quiet hours until {{time}}. Sleep well, {{name}}."
+  },
+  "settings": {
+    "title": "Screen style",
+    "daybook": "Day Book",
+    "classic": "OpenCare",
+    "theme": "Colours in the day",
+    "light": "Light",
+    "dark": "Dark",
+    "canCall": "This device can make phone calls",
+    "canCallHint": "On: a Phone button that asks first. Off: the numbers are shown, to dial on a phone.",
+    "quiet": "Quiet hours (night page)",
+    "from": "From",
+    "to": "To"
+  }
+}

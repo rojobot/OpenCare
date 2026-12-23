@@ -24,12 +24,13 @@
   "delete": "Retirer ce mot",
   "deleted": "Mot retiré du frigo",
   "added": "Mot collé sur le frigo",
-  "emptyHint": "Laissez un petit mot à la famille : il s'affichera ici et sur l'écran kiosk.",
+  "emptyHint": "Laissez un petit mot à la famille. Cochez « L'afficher aussi sur la tablette de la personne » pour l'y mettre également.",
   "by": "par {{name}}",
   "age": {
     "now": "à l'instant",
     "minutes": "il y a {{count}} min",
     "hours": "il y a {{count}} h",
     "days": "il y a {{count}} j"
-  }
+  },
+  "onTablet": "L'afficher aussi sur la tablette de la personne"
 }
