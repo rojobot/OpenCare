@@ -8,7 +8,7 @@ import logger from './logger';
  * type 'log' au journal, signee par le membre qui l'a fait.
  */
 
-export type ChangeSource = 'agenda' | 'medications' | 'prescriptions' | 'tasks' | 'shopping' | 'contacts' | 'lists';
+export type ChangeSource = 'agenda' | 'medications' | 'prescriptions' | 'tasks' | 'shopping' | 'contacts' | 'lists' | 'rex';
 
 /** Sources que le role neighbor ne lit pas ailleurs (donnees medicales, docs/SPEC.md). */
 export const NEIGHBOR_HIDDEN_LOG_SOURCES: ChangeSource[] = ['medications', 'prescriptions'];

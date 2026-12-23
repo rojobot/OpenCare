@@ -146,6 +146,9 @@
             "created": "List added: {{title}}",
             "updated": "List changed: {{title}}",
             "deleted": "List deleted: {{title}}"
+        },
+        "rex": {
+            "told": "Rex passed on a message to {{title}}"
         }
     }
 }

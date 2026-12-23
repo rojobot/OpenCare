@@ -262,6 +262,16 @@ app.use('/api/notes', notesRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/companion', companionRoutes);
 
+// What Rex listens with (scripts/get-speech-model.mjs): the model, and the recogniser in a worker of
+// its own. That code builds functions from text, so this one file gets its own rule, not the app's:
+// it may run such code, load its model from here, and nothing else.
+app.use('/speech', (_req, res, next) => {
+    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self' data:");
+    next();
+}, express.static(path.resolve(process.env.SPEECH_DIR || path.join(__dirname, '..', 'speech')), { maxAge: '7d' }), (req, res) => {
+    res.status(404).json({ success: false, error: 'Speech model not installed' });
+});
+
 // Static client (native Windows install): serve the built SPA from the same origin
 // as the API, so the app is reachable from any device on the LAN via http://<ip>:3000.
 if (process.env.SERVE_CLIENT_DIR) {

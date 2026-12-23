@@ -307,3 +307,16 @@
     .db-title:has(.db-btn ~ .db-btn ~ .db-btn) { flex-wrap: wrap; }
     .db-title p:has(+ .db-btn):not(:empty) { font-size: 0; }
 }
+
+/* Rex: the conversation, and a call for help */
+.db-mic span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.db-mic small { font-size: calc(20 * var(--u)); font-weight: 600; opacity: .9; }
+.db-rex header { padding-right: calc(16 * var(--u)); }
+.db-rex header span { flex: 1; }
+.daybook .db-x { width: calc(72 * var(--u)); height: calc(62 * var(--u)); display: flex; align-items: center; justify-content: center; background: transparent; border: 0; }
+.db-rex[data-phase="listening"] { border-color: var(--green-edge); }
+.db-rex[data-phase="listening"] header { background: var(--green-edge); border-color: var(--green-edge); color: var(--green); }
+.db-heard { font-size: calc(28 * var(--u)); color: var(--quiet); overflow-wrap: anywhere; }
+.db-heard b { color: var(--ink); }
+.db-moment h2.long { font-size: calc(34 * var(--u)); line-height: 1.25; }
+.db-told { font-size: calc(32 * var(--u)); font-weight: 700; margin-bottom: calc(20 * var(--u)); }

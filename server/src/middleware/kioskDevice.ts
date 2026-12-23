@@ -81,6 +81,8 @@ export const allowDeviceOr = (...roles: CircleRole[]) => (req: KioskRequest, res
 export interface KioskSender {
     device_id: string | null;
     entered_by: { id: string; name: string } | null;
+    /** Said to Rex rather than touched. */
+    how?: 'voice';
 }
 
 export async function kioskSender(req: KioskRequest): Promise<KioskSender> {

@@ -12,7 +12,7 @@ import { loadTodaySnapshot } from '../lib/todaySnapshot';
 import { getPublicSettings } from '../lib/circleSettings';
 import { loadCarePlan, filledSections } from '../lib/carePlan';
 import { loadEmergencySheet } from '../lib/emergencySheet';
-import { loadRules, createHelpRequest, resolveTargets } from '../lib/escalation';
+import { helpHow, sendHelp, sendSafe } from '../lib/helpSignal';
 import { fetchImmichRandomPhoto } from '../services/integrations/immich';
 import { checkIn, checkOut, addVisitNote, VISITOR_TYPES, VisitorType } from '../lib/visits';
 import { VISITOR_TASK_ROLE, kioskTaskScope } from '../lib/taskRoles';
@@ -35,52 +35,37 @@ const router = Router();
 const HEALTH_READER_ROLES: CircleRole[] = ['admin', 'family', ...CARE_WORKER_ROLES, 'viewer'];
 const HEALTH_WRITER_ROLES: CircleRole[] = ['admin', 'family', ...CARE_WORKER_ROLES];
 
-type KioskStatusKind = 'ok' | 'help' | 'hydration';
+type KioskStatusKind = 'ok' | 'hydration';
 
 // Server-side strings: the kiosk writes journal entries and notifications on
 // behalf of the care recipient, so the wording is resolved here (per user or
 // device language, FR default like the rest of the app).
 interface KioskStrings {
     okContent: string;
-    helpContent: string;
     hydrationContent: string;
-    helpTitle: (name: string) => string;
-    helpMessage: (name: string) => string;
 }
 
 const STRINGS: Record<TextLang, KioskStrings> = {
     fr: {
         okContent: 'Tout va bien (signal envoyé depuis le kiosk)',
-        helpContent: "J'ai besoin d'aide (signal envoyé depuis le kiosk)",
         hydrationContent: "A bu de l'eau (signalé depuis le kiosk)",
-        helpTitle: (name: string) => `${name} demande de l'aide`,
-        helpMessage: (name: string) => `${name} a appuyé sur le bouton d'aide du kiosk. Pensez à prendre des nouvelles tout de suite.`,
     },
     en: {
         okContent: 'All is well (signal sent from the kiosk)',
-        helpContent: 'I need help (signal sent from the kiosk)',
         hydrationContent: 'Drank water (logged from the kiosk)',
-        helpTitle: (name: string) => `${name} is asking for help`,
-        helpMessage: (name: string) => `${name} pressed the help button on the kiosk. Please check in right away.`,
     },
     es: {
         okContent: 'Todo va bien (señal enviada desde el modo Kiosco)',
-        helpContent: 'Necesito ayuda (señal enviada desde el modo Kiosco)',
         hydrationContent: 'Ha bebido agua (registrado desde el modo Kiosco)',
-        helpTitle: (name: string) => `${name} pide ayuda`,
-        helpMessage: (name: string) => `${name} ha pulsado el botón de ayuda del modo Kiosco. Pregunte enseguida cómo se encuentra.`,
     },
     de: {
         okContent: "Alles in Ordnung (vom Kiosk gemeldet)",
-        helpContent: "Ich brauche Hilfe (vom Kiosk gemeldet)",
         hydrationContent: "Wasser getrunken (am Kiosk erfasst)",
-        helpTitle: (name: string) => `${name} bittet um Hilfe`,
-        helpMessage: (name: string) => `${name} hat am Kiosk auf «Ich brauche Hilfe» getippt. Bitte erkundigen Sie sich sofort, wie es der Person geht.`,
     },
 };
 
 // Journal entry type written for each kiosk button.
-const KIND_TO_TYPE: Record<KioskStatusKind, string> = { ok: 'mood', help: 'incident', hydration: 'note' };
+const KIND_TO_TYPE: Record<KioskStatusKind, string> = { ok: 'mood', hydration: 'note' };
 
 const PIN_SETTINGS_KEY = 'kiosk_pin_hash';
 const PAIRING_TTL_MINUTES = 15;
@@ -199,8 +184,17 @@ router.get('/today', kioskOrMember(), allowDeviceOr(...HEALTH_READER_ROLES), asy
 // A patient device is accepted; a member session needs a journal-writer role.
 router.post('/status', kioskOrMember(), allowDeviceOr(...JOURNAL_WRITER_ROLES), async (req: KioskRequest, res: Response) => {
     try {
+        // Help and "I'm OK" have their own path, shared with Rex (lib/helpSignal).
+        if (req.body?.kind === 'help' || req.body?.kind === 'safe') {
+            const source = req.kioskDevice?.kind ?? 'kiosk';
+            const [sender, lang] = await Promise.all([kioskSender(req), screenLanguage(req)]);
+            if (req.body.kind === 'safe') return res.json({ success: true, data: { told: await sendSafe(req.circleId!, source, sender, lang) } });
+            const entry = await sendHelp({ circleId: req.circleId!, source, sender, lang, how: helpHow(req.body.how) });
+            await broadcastToCircle(req.circleId!, { type: 'update', entity: 'journal', action: 'created' });
+            return res.json({ success: true, data: { ...entry, photos: [] } });
+        }
         const kind = req.body?.kind as KioskStatusKind;
-        if (kind !== 'ok' && kind !== 'help' && kind !== 'hydration') {
+        if (kind !== 'ok' && kind !== 'hydration') {
             return res.status(400).json({ success: false, error: 'Invalid kind' });
         }
 
@@ -212,11 +206,7 @@ router.post('/status', kioskOrMember(), allowDeviceOr(...JOURNAL_WRITER_ROLES), 
         const firstName: string = recipientResult.rows[0]?.first_name?.trim() || 'Kiosk';
         const sessionStrings = STRINGS[textLang(sessionLang)];
 
-        const content = kind === 'help'
-            ? sessionStrings.helpContent
-            : kind === 'hydration'
-                ? sessionStrings.hydrationContent
-                : sessionStrings.okContent;
+        const content = kind === 'hydration' ? sessionStrings.hydrationContent : sessionStrings.okContent;
 
         const entryResult = await query(
             `INSERT INTO journal_entries (circle_id, author_name, type, content, data)
@@ -239,34 +229,6 @@ router.post('/status', kioskOrMember(), allowDeviceOr(...JOURNAL_WRITER_ROLES), 
                 `INSERT INTO presence_signals (circle_id, source, kind, payload) VALUES ($1, 'kiosk', 'other', $2)`,
                 [req.circleId, JSON.stringify({ kind: 'ok', device_id: req.kioskDevice?.id ?? null })]
             );
-        }
-
-        if (kind === 'help') {
-            // Escalation rules (lib/escalation): the primary caregivers first
-            // (admins by default), the backup caregivers later if nobody takes
-            // charge. Without rules, every member is notified, as before.
-            const rules = await loadRules(req.circleId!);
-            await createHelpRequest(req.circleId!, entry.id, req.kioskDevice?.kind ?? 'kiosk');
-            const recipients: Array<{ user_id: string; language: string | null }> = rules.enabled
-                ? await resolveTargets(req.circleId!, rules.primary_member_ids, ['admin'])
-                : (await query(
-                    `SELECT m.user_id, u.language FROM circle_members m JOIN users u ON u.id = m.user_id WHERE m.circle_id = $1`,
-                    [req.circleId]
-                )).rows;
-            await Promise.all(recipients.map((member) => {
-                const strings = STRINGS[textLang(pickLang(member.language))];
-                return createNotification({
-                    userId: member.user_id,
-                    circleId: req.circleId,
-                    title: strings.helpTitle(firstName),
-                    message: strings.helpMessage(firstName),
-                    type: 'kiosk_help',
-                    relatedId: entry.id,
-                    url: '/',
-                    tag: 'kiosk_help',
-                });
-            }));
-            await broadcastToCircle(req.circleId!, { type: 'update', entity: 'help_requests', action: 'created' });
         }
 
         await broadcastToCircle(req.circleId!, { type: 'update', entity: 'journal', action: 'created' });

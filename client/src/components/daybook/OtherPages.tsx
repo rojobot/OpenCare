@@ -294,7 +294,8 @@ export const RadioPage: React.FC<PageProps> = (props) => {
     );
 };
 
-export const NightPage: React.FC<PageProps> = ({ data, now, offlineSince }) => {
+/** `ears`: whether Rex hears a call for help tonight. The page only promises what is true. */
+export const NightPage: React.FC<PageProps & { ears: 'on' | 'failed' | 'off' }> = ({ data, now, offlineSince, ears }) => {
     const { t } = useTranslation('daybook');
     // The figures are read from the bed: AM and PM stand smaller beside them.
     const clock = new Intl.DateTimeFormat(intlLocale(), { hour: 'numeric', minute: '2-digit' }).formatToParts(now);
@@ -320,7 +321,7 @@ export const NightPage: React.FC<PageProps> = ({ data, now, offlineSince }) => {
                             {first.map((e) => <p key={`${e.id}-${e.start_time}`} className="db-ellipsis">{formatClock(e.start_time)}  {e.title}</p>)}
                         </div>
                     )}
-                    <div className="db-row" style={{ color: 'var(--quiet)' }}><Hand style={u(44)} aria-hidden="true" /><div>{t('daybook:night.help')}</div></div>
+                    <div className="db-row" style={{ color: 'var(--quiet)' }}><Hand style={u(44)} aria-hidden="true" /><div>{t(ears === 'on' ? 'daybook:night.listening' : ears === 'failed' ? 'daybook:night.deaf' : 'daybook:night.help')}</div></div>
                 </div>
             </div>
         </>

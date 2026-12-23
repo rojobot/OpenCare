@@ -16,6 +16,9 @@ node_modules/
 # Note de brief produit interne (analyse concurrentielle, strategie): non publiee.
 infos.md
 
+# Speech model, fetched by scripts/get-speech-model.mjs
+server/speech/
+
 # Build outputs
 dist/
 build/

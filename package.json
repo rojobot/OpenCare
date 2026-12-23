@@ -26,7 +26,8 @@
     },
     "devDependencies": {
         "concurrently": "^8.2.2",
-        "vitest": "^4.1.12"
+        "vitest": "^4.1.12",
+        "vosk-browser": "0.0.8"
     },
     "overrides": {
         "serialize-javascript": "7.1.4",

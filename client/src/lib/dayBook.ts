@@ -40,6 +40,8 @@ export interface DayBookData {
     messages: BookMessage[]; photos: { id: string; author_name: string }[];
     routine: RoutineItem[]; upcoming: BookEvent[]; allergies: string[]; medicines: BookMedicine[];
     vitals: BookVital[]; notes: BookNote[]; shopping: BookShoppingItem[]; people: BookPerson[];
+    /** The number to call for help, as the family set it. */
+    emergency: string | null;
     /** Who and where the resident is, and the lists the family wrote for them. */
     me: { name: string; address: string | null; phone: string | null }; lists: BookList[];
 }
@@ -61,6 +63,13 @@ export const partOfDay = (hour: number): PartOfDay =>
 export type PillPeriod = 'morning' | 'midday' | 'evening' | 'bedtime';
 export const pillPeriod = (hour: number): PillPeriod =>
     hour >= 4 && hour < 11 ? 'morning' : hour >= 11 && hour < 16 ? 'midday' : hour >= 16 && hour < 20 ? 'evening' : 'bedtime';
+
+/** Yes or no to a card on the screen. Only a clear, short yes counts (the server's lib/rexWords says the same). */
+export function yesOrNo(text: string): 'yes' | 'no' | null {
+    const said = text.toLowerCase().replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^((hey|ok|okay) )?rex /, '');
+    if (/\b(no|nope|not|don't|cancel|stop|never mind|wait|leave it)\b/.test(said)) return 'no';
+    return /^(yes|yeah|yep|yup|please do|go ahead|that's right|correct|do it|sure)\b/.test(said) && !/\b(but|maybe|later|think|guess|perhaps|what|which|who|if|or)\b/.test(said) && said.split(' ').length <= 6 ? 'yes' : null;
+}
 
 export type Clothing = 'veryCold' | 'cold' | 'cool' | 'mild' | 'warm' | 'hot';
 /** What to wear for how it feels outside, and what the day's weather adds to it. */

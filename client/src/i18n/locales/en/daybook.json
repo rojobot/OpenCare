@@ -168,7 +168,9 @@
     "title": "Time to sleep",
     "tomorrow": "Tomorrow, {{day}}",
     "nothing": "Nothing planned.",
-    "help": "If you need help, touch the red button."
+    "help": "If you need help, touch the red button.",
+    "listening": "If you need help, call out: \"Rex, help\". Or touch the red button.",
+    "deaf": "I can't hear you tonight. For help, touch the red button."
   },
   "say": {
     "morning": "Good morning, {{name}}.",
@@ -204,7 +206,22 @@
     "look": "Look",
     "paper": "Paper",
     "photoFrame": "Show family photos when idle",
-    "photoFrameHint": "After 5 minutes without a touch, photos sent to this tablet fill the screen. The time stays in view."
+    "photoFrameHint": "After 5 minutes without a touch, photos sent to this tablet fill the screen. The time stays in view.",
+    "listen": "Rex listens for his name",
+    "listenHint": "Say \"Rex\" and then your question. The sound is worked out on this tablet and never leaves it. The written words go to your own OpenCare server.",
+    "nightHelp": "Hear \"Rex, help\" at night",
+    "nightHelpHint": "In quiet hours the tablet listens for this and nothing else. It can miss a call or mishear one. It does not replace an emergency button.",
+    "voiceSpeed": "How fast Rex speaks",
+    "normal": "Normal",
+    "slow": "Slower",
+    "ears": {
+      "checking": "One moment...",
+      "insecure": "The microphone needs a secure address: one that starts with https.",
+      "missing": "The listening software is not on the server yet. Whoever looks after it can run scripts/get-speech-model.mjs.",
+      "denied": "The browser did not allow the microphone. Allow it in the browser's settings for this page, then try again.",
+      "failed": "Listening did not start. Reload the page and try again.",
+      "language": "Rex understands spoken English only. Set this screen to English first."
+    }
   },
   "ok": "All is well",
   "savedOffline": "No internet just now. I have kept that and will send it later.",
@@ -273,5 +290,31 @@
     "phone": "My phone",
     "doctor": "My doctor",
     "pharmacy": "My pharmacy"
+  },
+  "rex": {
+    "listening": "I'm listening",
+    "thinking": "One moment",
+    "answer": "Rex",
+    "heard": "You said:",
+    "go": "What would you like?",
+    "think": "Let me look...",
+    "yes": "Yes",
+    "no": "No",
+    "again": "Ask again",
+    "type": "Type instead",
+    "close": "Close",
+    "orSay": "or say \"Rex\"",
+    "called": "Did you call me? I'm listening.",
+    "offline": "I can't look that up just now. There is no connection.",
+    "weather": "{{sky}}, {{temp}} degrees.",
+    "helpTitle": "Help",
+    "emergency": "To get help, call {{number}} now. I'm telling your family.",
+    "emergencyNoNumber": "To get help, call the emergency number now. I'm telling your family.",
+    "telling": "I'm still trying to reach your family. I won't stop trying.",
+    "told": "I have sent a message to your family.",
+    "imOk": "I'm OK",
+    "okThen": "I'm glad. I'll tell your family, and they will still check.",
+    "okUntold": "All right. I couldn't reach your family, so nothing was sent.",
+    "call": "Call {{name}}"
   }
 }

@@ -146,6 +146,9 @@
             "created": "Liste ajoutée : {{title}}",
             "updated": "Liste modifiée : {{title}}",
             "deleted": "Liste supprimée : {{title}}"
+        },
+        "rex": {
+            "told": "Rex a transmis un message à {{title}}"
         }
     }
 }

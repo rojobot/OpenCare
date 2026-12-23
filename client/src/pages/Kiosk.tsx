@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatAmount } from '../lib/medications';
+import { earsProblem, type EarsProblem } from '../lib/ears';
 import { clearPairedDevice, type PairedDevice } from '../lib/kioskDevice';
 import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { formatClock, intlLocale } from '../i18n/format';
@@ -126,6 +127,9 @@ const normalizeSettings = (raw: Partial<KioskSettings> | null | undefined): Kios
         theme: raw?.theme === 'dark' ? 'dark' : 'light',
         canCall: raw?.canCall === true,
         photoFrame: raw?.photoFrame !== false,
+        listen: raw?.listen === true,
+        nightHelp: raw?.nightHelp !== false,
+        voiceSpeed: raw?.voiceSpeed === 'slow' ? 'slow' : 'normal',
         quietStart: TIME_RE.test(raw?.quietStart ?? '') ? raw!.quietStart! : '21:00',
         quietEnd: TIME_RE.test(raw?.quietEnd ?? '') ? raw!.quietEnd! : '07:00',
         location: loc && typeof loc.lat === 'number' && typeof loc.lon === 'number' && typeof loc.name === 'string' ? loc : null,
@@ -259,6 +263,8 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
     // Visites et rendez-vous : aujourd'hui par defaut, demain a la demande.
     const [showTomorrow, setShowTomorrow] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    // Why Rex cannot listen on this tablet, once somebody has tried to turn it on.
+    const [earsWhy, setEarsWhy] = useState<EarsProblem | 'language' | 'checking' | null>(null);
     const [leaveOpen, setLeaveOpen] = useState(false);
     const [pinPrompt, setPinPrompt] = useState<{ action: () => void } | null>(null);
     const [pinValue, setPinValue] = useState('');
@@ -593,6 +599,7 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
                     onHelp={() => void sendStatus('help')}
                     onOk={() => void sendStatus('ok')}
                     onTalk={() => setCompanionOpen(true)}
+                    covered={companionOpen || visitorOpen || emergencyOpen || settingsOpen || leaveOpen || pinPrompt !== null}
                     onVisitor={() => setVisitorOpen(true)}
                     onEmergency={() => setEmergencyOpen(true)}
                     onFamily={() => withPin(() => setSettingsOpen(true))}
@@ -1155,6 +1162,26 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
                                             <input type="checkbox" className="mt-1 h-6 w-6 shrink-0" checked={settings.photoFrame} onChange={(e) => updateSettings({ photoFrame: e.target.checked })} />
                                             <span><b>{t('daybook:settings.photoFrame')}</b><br />{t('daybook:settings.photoFrameHint')}</span>
                                         </label>
+                                        <div className="space-y-3" style={{ fontSize: 18 }}>
+                                            <label className="flex items-start gap-3">
+                                                <input type="checkbox" className="mt-1 h-6 w-6 shrink-0" checked={settings.listen} disabled={earsWhy === 'checking'} onChange={(e) => {
+                                                    if (!e.target.checked) { setEarsWhy(null); updateSettings({ listen: false }); return; }
+                                                    if (!(i18n.resolvedLanguage ?? '').startsWith('en')) { setEarsWhy('language'); return; }
+                                                    setEarsWhy('checking');
+                                                    void earsProblem().then((why) => { setEarsWhy(why); if (!why) updateSettings({ listen: true }); });
+                                                }} />
+                                                <span><b>{t('daybook:settings.listen')}</b><br />{t('daybook:settings.listenHint')}</span>
+                                            </label>
+                                            {earsWhy && <p role="status" className="rounded-xl px-4 py-3 font-bold" style={{ backgroundColor: C.redSoft, color: earsWhy === 'checking' ? C.text : C.red }}>{t(`daybook:settings.ears.${earsWhy}`)}</p>}
+                                            {settings.listen && (
+                                                <label className="flex items-start gap-3">
+                                                    <input type="checkbox" className="mt-1 h-6 w-6 shrink-0" checked={settings.nightHelp} onChange={(e) => updateSettings({ nightHelp: e.target.checked })} />
+                                                    <span><b>{t('daybook:settings.nightHelp')}</b><br />{t('daybook:settings.nightHelpHint')}</span>
+                                                </label>
+                                            )}
+                                        </div>
+                                        <SettingChoice label={t('daybook:settings.voiceSpeed')} value={settings.voiceSpeed} onChange={(voiceSpeed) => updateSettings({ voiceSpeed })}
+                                            options={[['normal', t('daybook:settings.normal')], ['slow', t('daybook:settings.slow')]]} />
                                         <div style={{ fontSize: 18 }}>
                                             <p className="mb-2 font-bold">{t('daybook:settings.quiet')}</p>
                                             <div className="flex flex-wrap gap-4">

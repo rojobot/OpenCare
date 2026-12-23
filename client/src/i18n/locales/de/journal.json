@@ -146,6 +146,9 @@
       "created": "Liste hinzugefügt: {{title}}",
       "updated": "Liste geändert: {{title}}",
       "deleted": "Liste gelöscht: {{title}}"
+    },
+    "rex": {
+      "told": "Rex hat {{title}} etwas ausgerichtet"
     }
   }
 }

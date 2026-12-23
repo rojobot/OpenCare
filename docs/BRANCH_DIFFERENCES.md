@@ -25,11 +25,24 @@ The tablet (`/kiosk`) opens in a new layout called Day Book, in OpenCare's own c
 - **Weather:** the day's high and low, and what to wear. It goes by how cold it feels, and mentions rain or slippery ground.
 - **My information:** under Notes. The resident's name, address, phone, doctor and pharmacy, then the lists the family wrote.
 - **People:** photos, and up to six people the family put first. Somebody with both an account and a contact shows once.
-- **Always on screen:** "I need help", "All is well" and "Talk to Rex". Rex opens OpenCare's "Ask me" page. There is no wake word yet.
+- **Always on screen:** "I need help", "All is well" and "Talk to Rex". Talking to Rex is described below.
 - **Pills:** a question comes up when they are due, and once more after 15 minutes. A tick can be taken off again. After 4 hours the screen no longer offers the tick. It says to ask the family or a pharmacist first. **A pharmacist has not agreed this rule yet.** OpenCare hides these pills instead.
 - **Night page** in quiet hours (9 PM to 7 AM unless changed), and light or dark colours by day.
 - **Settings for family:** tap the top right corner five times within 3 seconds.
 - **Calling:** numbers are shown to dial on a phone. Turn on "This device can make phone calls" to get a Phone button that asks first.
+
+### Talking to Rex
+
+Off until somebody turns on "Rex listens for his name" in the tablet's settings (English screens only).
+
+- **All listening happens on the tablet.** No sound is stored or leaves it. The written words go to your own OpenCare server, and from there to an AI service only if you have connected one. He speaks with the tablet's own voice.
+- **By day** he answers to "Rex" or the Talk button. **In quiet hours** he hears only "Rex, help". Whisper starts a soft conversation.
+- **He can** answer about the day, tomorrow, pills, dinner, notes, lists, allergies and what to wear; tick off pills and routine; change the shopping list; pass on a message to family with an account; and show a number to call. The call itself always takes a touch.
+- **A clear yes comes first** for ticks, messages and taking things off the list. "Maybe", silence or anything else means no. Adding to the shopping list can be undone for 30 seconds.
+- **A call for help** ("Rex, help", "I've fallen", "chest pain") tells the family at once, shows the emergency number, and keeps trying without a connection. "I'm OK" sends a second message and never takes back the first. It can miss or mishear a call, and does not replace an emergency button.
+- **The AI can only talk.** It cannot reach any action. Its answers are checked for advice, promises, money and numbers that are not in the facts.
+
+To set it up: run `node scripts/get-speech-model.mjs` once on the server (about 40 MB), and open the tablet page over https, because browsers allow a microphone only there. `SPEECH_DIR` changes where the files are kept.
 
 What the family can now do in OpenCare:
 
@@ -72,4 +85,5 @@ New tables: `info_lists`, `tablet_messages`, `day_watch`, `checkins`, `doctor_vi
 ## Upkeep
 
 - `es-toolkit` updated for GHSA-mc5p-3gj7-h877.
+- `scripts/get-speech-model.mjs` fetches and checks what Rex listens with (vosk-browser and its English model, both Apache-2.0). The recogniser runs from `/speech/worker.js` with a script rule of its own; the app's rules are unchanged.
 - `scripts/seed-test-home.mjs` fills a local server with a made-up home for testing.

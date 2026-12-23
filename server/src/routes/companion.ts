@@ -1,7 +1,7 @@
 import { Router, Response } from 'express';
 import { query } from '../db';
 import { JOURNAL_WRITER_ROLES } from '../middleware/circle';
-import { kioskOrMember, allowDeviceOr, KioskRequest } from '../middleware/kioskDevice';
+import { kioskOrMember, allowDeviceOr, kioskSender, KioskRequest } from '../middleware/kioskDevice';
 import { aiComplete, AiError, loadAiSettingsRow, decryptStoredApiKey, type AiSettings } from '../services/ai';
 import {
     COMPANION_SCHEMA,
@@ -27,6 +27,8 @@ import {
 } from '../lib/companionAnswers';
 import { addResidentQuestion, residentQuestions } from '../lib/doctorVisits';
 import { createNotification } from '../lib/notifications';
+import { rexTurn } from '../lib/rex';
+import { checkReply } from '../lib/rexWords';
 import { broadcastToCircle } from '../lib/broadcaster';
 import { isGerman, langFromRequest, pick, pickLang, type Lang } from '../lib/i18n';
 import logger from '../lib/logger';
@@ -172,6 +174,19 @@ router.post('/message', allowDeviceOr(...JOURNAL_WRITER_ROLES), async (req: Kios
         const facts = { ...snapshot, recipientFirstName };
 
         const lastUser = messages[messages.length - 1].content;
+        // Rex's actions and the calls for help come first: fixed rules, no AI (lib/rex).
+        // A sentence about money or passwords is answered before any of them.
+        if (detectIntent(lastUser) !== 'scam') {
+            const rex = await rexTurn({
+                circleId, now, snapshot, lang: language, text: lastUser,
+                screen: req.kioskDevice?.id ?? req.userId ?? '', source: req.kioskDevice?.kind ?? 'kiosk', sender: await kioskSender(req),
+                pending: typeof req.body?.pending === 'string' ? req.body.pending : null, voice: req.body?.voice === true,
+            });
+            if (rex) {
+                const { reply: words, ...more } = rex;
+                return res.json({ success: true, data: { reply: words, flagged: more.emergency === true, source: 'facts', intent: 'rex', ...more } });
+            }
+        }
         // Questions kept for the doctor, in the person's own words.
         const toAsk = doctorQuestion(lastUser);
         if (toAsk || wantsDoctorQuestions(lastUser)) {
@@ -221,6 +236,7 @@ router.post('/message', allowDeviceOr(...JOURNAL_WRITER_ROLES), async (req: Kios
                     title: typeof s.title === 'string' ? s.title : '',
                     content: typeof s.content === 'string' ? s.content : '',
                 }));
+            const known = buildTodayFacts(facts, language, now);
             const settings: AiSettings = {
                 provider: row.provider,
                 base_url: row.base_url,
@@ -229,12 +245,14 @@ router.post('/message', allowDeviceOr(...JOURNAL_WRITER_ROLES), async (req: Kios
             };
             try {
                 const raw = await aiComplete(settings, {
-                    system: buildCompanionPrompt({ recipientFirstName, story, language, today: buildTodayFacts(facts, language, now) }),
+                    system: buildCompanionPrompt({ recipientFirstName, story, language, today: known }),
                     user: buildCompanionUser(messages, language),
                     jsonSchema: COMPANION_SCHEMA,
                 });
                 const result = validateCompanionReply(raw, language);
-                reply = result.reply;
+                // The prompt forbids advice and invention; this checks it (lib/rexWords).
+                reply = checkReply(result.reply, `${known} ${story.map((s) => `${s.title} ${s.content}`).join(' ')} ${messages.map((m) => m.content).join(' ')}`)
+                    ?? pick(language, { fr: "Je ne suis pas sûr. Demandez plutôt à votre famille.", en: "I'm not sure about that. It's best to ask your family.", es: 'No estoy seguro. Es mejor que pregunte a su familia.', de: 'Da bin ich nicht sicher. Fragen Sie am besten Ihre Familie.' });
                 flagged = result.flagged;
                 flagReason = result.flag_reason;
                 source = 'ai';

@@ -168,7 +168,9 @@
     "title": "C'est l'heure de dormir",
     "tomorrow": "Demain, {{day}}",
     "nothing": "Rien de prévu.",
-    "help": "Si vous avez besoin d'aide, touchez le bouton rouge."
+    "help": "Si vous avez besoin d'aide, touchez le bouton rouge.",
+    "listening": "Si vous avez besoin d'aide, dites : « Rex, help ». Ou touchez le bouton rouge.",
+    "deaf": "Je ne vous entends pas cette nuit. Pour de l'aide, touchez le bouton rouge."
   },
   "say": {
     "morning": "Bonjour, {{name}}.",
@@ -204,7 +206,22 @@
     "look": "Apparence",
     "paper": "Papier",
     "photoFrame": "Afficher les photos de famille au repos",
-    "photoFrameHint": "Après 5 minutes sans toucher l'écran, les photos envoyées à cette tablette s'affichent. L'heure reste visible."
+    "photoFrameHint": "Après 5 minutes sans toucher l'écran, les photos envoyées à cette tablette s'affichent. L'heure reste visible.",
+    "listen": "Rex écoute son nom",
+    "listenHint": "Dites « Rex », puis votre question, en anglais. Le son est traité sur cette tablette et n'en sort jamais. Les mots écrits vont à votre propre serveur OpenCare.",
+    "nightHelp": "Entendre « Rex, help » la nuit",
+    "nightHelpHint": "Pendant les heures calmes, la tablette n'écoute que cela. Elle peut manquer un appel ou mal entendre. Elle ne remplace pas un bouton d'urgence.",
+    "voiceSpeed": "Vitesse de la voix de Rex",
+    "normal": "Normale",
+    "slow": "Plus lente",
+    "ears": {
+      "checking": "Un instant...",
+      "insecure": "Le micro demande une adresse sécurisée, qui commence par https.",
+      "missing": "Le logiciel d'écoute n'est pas encore sur le serveur. La personne qui s'en occupe peut lancer scripts/get-speech-model.mjs.",
+      "denied": "Le navigateur n'a pas autorisé le micro. Autorisez-le dans ses réglages pour cette page, puis réessayez.",
+      "failed": "L'écoute n'a pas démarré. Rechargez la page et réessayez.",
+      "language": "Rex ne comprend que l'anglais parlé. Mettez d'abord cet écran en anglais."
+    }
   },
   "ok": "Tout va bien",
   "savedOffline": "Pas d'internet en ce moment. Je l'ai gardé et je l'enverrai plus tard.",
@@ -273,5 +290,31 @@
     "phone": "Mon téléphone",
     "doctor": "Mon médecin",
     "pharmacy": "Ma pharmacie"
+  },
+  "rex": {
+    "listening": "J'écoute",
+    "thinking": "Un instant",
+    "answer": "Rex",
+    "heard": "Vous avez dit :",
+    "go": "Que voulez-vous ?",
+    "think": "Je regarde...",
+    "yes": "Oui",
+    "no": "Non",
+    "again": "Redemander",
+    "type": "Écrire",
+    "close": "Fermer",
+    "orSay": "ou dites « Rex »",
+    "called": "Vous m'avez appelé ? J'écoute.",
+    "offline": "Je ne peux pas chercher pour l'instant. Il n'y a pas de connexion.",
+    "weather": "{{sky}}, {{temp}} degrés.",
+    "helpTitle": "Aide",
+    "emergency": "Pour avoir de l'aide, appelez le {{number}} maintenant. Je préviens votre famille.",
+    "emergencyNoNumber": "Pour avoir de l'aide, appelez le numéro d'urgence maintenant. Je préviens votre famille.",
+    "telling": "J'essaie encore de joindre votre famille. Je continue.",
+    "told": "J'ai envoyé un message à votre famille.",
+    "imOk": "Je vais bien",
+    "okThen": "Tant mieux. Je le dis à votre famille, qui prendra quand même des nouvelles.",
+    "okUntold": "D'accord. Je n'ai pas pu joindre votre famille, rien n'a été envoyé.",
+    "call": "Appeler {{name}}"
   }
 }

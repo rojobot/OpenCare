@@ -4,14 +4,17 @@ import { Bell, Check, Hand, Heart, Image as ImageIcon, ThumbsUp, MessageSquare, 
 import { api } from '../../lib/api';
 import { getQueueSize, subscribe } from '../../lib/offlineQueue';
 import { useWebSocketUpdates } from '../../hooks/useWebSocketUpdates';
-import { formatClock, intlLocale } from '../../i18n/format';
+import { formatClock } from '../../i18n/format';
 import { formatAmount } from '../../lib/medications';
+import { hush, speak } from '../../lib/speech';
 import type { UnitSystem } from '../../lib/units';
 import {
-    buildMyDay, hasPending, isQuiet, NO_PENDING, nextThing, partOfDay, readTitle, withPending,
+    buildMyDay, clothing, hasPending, isQuiet, NO_PENDING, nextThing, partOfDay, readTitle, withPending, yesOrNo,
     type BookEvent, type BookIntake, type BookPerson, type BookShoppingItem, type DayBookData, type DayItem, type PendingTicks,
 } from '../../lib/dayBook';
-import { firstName, itemName, medicineName, u, type BookWeather, type PageProps } from './shared';
+import { HelpPanel, RexPanel } from './RexPanel';
+import { useRex } from './useRex';
+import { firstName, itemName, medicineName, u, weatherKey, type BookWeather, type PageProps } from './shared';
 import { MessagePhoto, PhotoFrame } from './family';
 import { ComingUpPage } from './MorePages';
 import TodayPage from './TodayPage';
@@ -30,6 +33,9 @@ export interface DayBookSettings {
     theme: 'light' | 'dark'; quietStart: string; quietEnd: string; canCall: boolean;
     /** Family photos when the tablet has not been touched for a while. */
     photoFrame: boolean;
+    /** Rex listens for his name (lib/ears), and at night for a call for help. */
+    listen: boolean; nightHelp: boolean;
+    voiceSpeed: 'slow' | 'normal';
 }
 
 interface DayBookProps {
@@ -49,6 +55,8 @@ interface DayBookProps {
     onHelp: () => void;
     onOk: () => void;
     onTalk: () => void;
+    /** Another window is open over this one. */
+    covered: boolean;
     onVisitor: () => void;
     onEmergency: () => void;
     onFamily: () => void;
@@ -72,7 +80,7 @@ const ACK_KEY = 'opencare.dayBookAcknowledged';
 const FRAME_AFTER_MS = 5 * 60_000;
 const PENDING_KEY = 'opencare.dayBookPending';
 const ALIVE_EVERY_MS = 30 * 60_000;
-const EMPTY: DayBookData = { checkin: null, visit: null, messages: [], photos: [], routine: [], upcoming: [], allergies: [], medicines: [], vitals: [], notes: [], shopping: [], people: [], me: { name: '', address: null, phone: null }, lists: [] };
+const EMPTY: DayBookData = { checkin: null, visit: null, messages: [], photos: [], routine: [], upcoming: [], allergies: [], medicines: [], vitals: [], notes: [], shopping: [], people: [], me: { name: '', address: null, phone: null }, lists: [], emergency: null };
 
 const loadAcknowledged = (): string[] => {
     try {
@@ -97,20 +105,9 @@ const localNow = (): string => {
     return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
 };
 
-const speak = (text: string) => {
-    try {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-        const words = new SpeechSynthesisUtterance(text);
-        words.lang = intlLocale();
-        words.rate = 0.9;
-        window.speechSynthesis.speak(words);
-    } catch { /* no voice on this device: the words stay on the screen */ }
-};
-
 const DayBook: React.FC<DayBookProps> = (props) => {
     const { now, settings, intakes, events, reload, reminder, onReminderShown } = props;
-    const { t } = useTranslation(['daybook', 'medications']);
+    const { t, i18n } = useTranslation(['daybook', 'medications']);
     const [data, setData] = useState<DayBookData | null>(null);
     const [tab, setTab] = useState<Tab>('today');
     const [shopping, setShopping] = useState(false);
@@ -127,7 +124,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     const asked = useRef(new Map<string, { at: number; times: number }>());
     const taps = useRef<number[]>([]);
 
-    const say = useCallback((text: string) => { setSaid(text); speak(text); }, []);
+    const say = useCallback((text: string) => { setSaid(text); void speak(text); }, []);
 
     const load = useCallback(async () => {
         try {
@@ -176,10 +173,29 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     // Bedtime pills are often due in quiet hours: they come before the sleeping page.
     const sleeping = quiet && tab === 'today' && !waiting;
 
+    const rex = useRex({
+        on: settings.listen && (i18n.resolvedLanguage ?? '').startsWith('en'),
+        night: sleeping, nightHelp: settings.nightHelp, slow: settings.voiceSpeed === 'slow', paused: props.covered,
+        emergencyWords: t(book.emergency ? 'daybook:rex.emergency' : 'daybook:rex.emergencyNoNumber', { number: book.emergency }),
+        answerHere: (text) => {
+            const { weather } = props;
+            if (!weather || !/\b(coat|jacket|umbrella|sweater|weather|temperature|cold|hot|warm|rain|raining|snow|snowing|slippery)\b/i.test(text) || !/\b(do i|should i|what|what's|how|is it|will it)\b/i.test(text)) return null;
+            const { wear, also } = clothing(weather.feelsLikeC, weather.dayCode);
+            return [t('daybook:rex.weather', { sky: t(`daybook:weather.${weatherKey(weather.code)}`), temp: Math.round(weather.temp) }), t(`daybook:wear.${wear}`), also && t(`daybook:wear.${also}`)].filter(Boolean).join(' ');
+        },
+        onDone: () => { void reload(); void load(); },
+    });
+    /** Nothing comes up by itself in the middle of a conversation. */
+    const talking = rex.state.phase !== 'idle' || rex.emergency !== null;
+    // What a spoken answer does to the card that is open. Set below, on every render.
+    const take = useRef<(text: string) => boolean>(() => false);
+    const { expect: expectAnswer, forget } = rex;
+    const askAloud = useCallback((text: string) => expectAnswer(speak(text), (heard) => take.current(heard)), [expectAnswer]);
+
     const message = quiet ? undefined : events.find((e) =>
         readTitle(e.title).kind === 'message' && new Date(e.start_time) <= now && !acknowledged.includes(`${e.id}|${e.start_time}`));
     const messageText = message ? readTitle(message.title).text : null;
-    useEffect(() => { if (messageText) speak(`${t('daybook:message.title')}. ${messageText}`); }, [messageText, t]);
+    useEffect(() => { if (messageText) askAloud(`${t('daybook:message.title')}. ${messageText}`); }, [messageText, t, askAloud]);
     const acknowledge = () => {
         if (!message) return;
         const next = [...acknowledged, `${message.id}|${message.start_time}`].slice(-50);
@@ -188,8 +204,8 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     };
 
     // A quiet morning: the server asks, and tells the family if nobody answers.
-    const checkin = !message && book.checkin !== null;
-    useEffect(() => { if (checkin) speak(t('daybook:checkin.ask')); }, [checkin, t]);
+    const checkin = !message && !talking && book.checkin !== null;
+    useEffect(() => { if (checkin) askAloud(t('daybook:checkin.ask')); }, [checkin, t, askAloud]);
     const answerCheckin = (answer: 'fine' | 'not_good') => {
         void save(() => api.post('/api/kiosk/day-book/checkin', { answer }));
         say(t(`daybook:checkin.${answer}_reply`));
@@ -204,10 +220,10 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     };
 
     // Family words and photos wait for the day, and for pills to be answered first.
-    const letter = !quiet && !message && !card && !checkin ? book.messages[0] ?? null : null;
+    const letter = !quiet && !message && !card && !checkin && !talking ? book.messages[0] ?? null : null;
     const letterId = letter?.id ?? null;
     const letterText = letter ? `${t(letter.has_photo ? 'daybook:letter.photo' : 'daybook:letter.title', { name: firstName(letter.author_name) })}. ${letter.content}` : '';
-    useEffect(() => { if (letterId) speak(letterText); }, [letterId, letterText]);
+    useEffect(() => { if (letterId) askAloud(letterText); }, [letterId, letterText, askAloud]);
     const answerLetter = (reply: 'thanks' | 'love' | 'call' | null) => {
         if (!letter) return;
         void save(() => api.post(`/api/kiosk/day-book/messages/${letter.id}/seen`, { reply }));
@@ -216,15 +232,15 @@ const DayBook: React.FC<DayBookProps> = (props) => {
 
     // The dose question comes by itself at its time, never in quiet hours.
     useEffect(() => {
-        if (!waiting || !waiting.due || card || message || letter || checkin) return;
+        if (!waiting || !waiting.due || card || message || letter || checkin || talking) return;
         const before = asked.current.get(waiting.key);
         const timeToAsk = now >= waiting.due && !quiet && (!before || (before.times < 2 && now.getTime() - before.at >= ASK_AGAIN_MS));
         if (!reminder && !timeToAsk) return;
         asked.current.set(waiting.key, { at: now.getTime(), times: (before?.times ?? 0) + 1 });
         setCard({ kind: 'dose', key: waiting.key });
         if (reminder) onReminderShown();
-        else speak(t('daybook:dose.ask', { name: itemName(t, waiting) }));
-    }, [waiting, card, message, letter, checkin, now, quiet, reminder, onReminderShown, t]);
+        else askAloud(t('daybook:dose.ask', { name: itemName(t, waiting) }));
+    }, [waiting, card, message, letter, checkin, talking, askAloud, now, quiet, reminder, onReminderShown, t]);
 
     // Every page finds its own way back to Today.
     const [touched, setTouched] = useState(0);
@@ -236,7 +252,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
 
     // Photos when nothing needs the resident. A touch, or anything due, ends them.
     const [framed, setFramed] = useState(false);
-    const calm = settings.photoFrame && tab === 'today' && !coming && !quiet && !waiting && !card && !message && !letter && !checkin && book.photos.length > 0;
+    const calm = settings.photoFrame && tab === 'today' && !coming && !quiet && !waiting && !card && !message && !letter && !checkin && !talking && book.photos.length > 0;
     useEffect(() => {
         setFramed(false);
         if (!calm) return;
@@ -286,6 +302,42 @@ const DayBook: React.FC<DayBookProps> = (props) => {
         setCard(null);
     };
 
+    take.current = (text) => {
+        const answer = yesOrNo(text);
+        if (message) { if (answer === 'yes' || /\b(ok|okay|got it|thank)/i.test(text)) { acknowledge(); return true; } return false; }
+        if (checkin) {
+            const bad = /\b(no|not|bad|ill|sick|unwell|terrible|awful|poorly)\b/i.test(text);
+            if (!bad && answer !== 'yes' && !/\b(fine|good|ok|okay|all right|alright|well)\b/i.test(text)) return false;
+            answerCheckin(bad ? 'not_good' : 'fine');
+            return true;
+        }
+        if (letter) {
+            const reply = /\bcall\b|\bphone\b/i.test(text) ? 'call' : /\bthank/i.test(text) ? 'thanks' : null;
+            if (!reply && !/\b(ok|okay|lovely|nice)\b/i.test(text)) return false;
+            answerLetter(reply);
+            return true;
+        }
+        if (card && card.kind === 'dose' && cardItem) {
+            if (answer === 'yes') { void confirmDose(); return true; }
+            if (answer === 'no') { setCard(null); return true; }
+        }
+        return false;
+    };
+    const asking = Boolean(message || checkin || letter || card);
+    useEffect(() => { if (!asking) forget(); }, [asking, forget]);
+
+    // The tablet stays awake: a sleeping screen neither shows the day nor hears a call for help.
+    useEffect(() => {
+        if (!('wakeLock' in navigator)) return;
+        let lock: WakeLockSentinel | null = null;
+        const keep = () => { if (document.visibilityState === 'visible') navigator.wakeLock.request('screen').then((l) => { lock = l; }).catch(() => undefined); };
+        keep();
+        document.addEventListener('visibilitychange', keep);
+        return () => { document.removeEventListener('visibilitychange', keep); void lock?.release().catch(() => undefined); };
+    }, []);
+
+    const talk = () => { if (rex.listening) rex.talk(sleeping); else { hush(); props.onTalk(); } };
+
     const cornerTap = () => {
         const at = Date.now();
         taps.current = [...taps.current.filter((x) => at - x < FAMILY_TAPS_MS), at];
@@ -308,13 +360,13 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     })();
 
     const page: PageProps = { data: book, now, weather: props.weather, offlineSince, say };
-    const theme = sleeping || (quiet && tab === 'today') ? 'night' : settings.theme;
+    const theme = (sleeping || (quiet && tab === 'today')) && !rex.emergency ? 'night' : settings.theme;
 
     return (
-        <div className="daybook" data-theme={theme} data-look={settings.look} style={HERO} onPointerDown={() => { setTouched((n) => n + 1); alive(); }}>
+        <div className="daybook" data-theme={theme} data-look={settings.look} style={HERO} onPointerDown={() => { setTouched((n) => n + 1); alive(); rex.wake(); }}>
             <main className="db-page">
                 {data === null && offlineSince === null ? <p className="db-empty">{t('daybook:loading')}</p>
-                    : sleeping ? <NightPage {...page} />
+                    : sleeping ? <NightPage {...page} ears={!settings.listen || !settings.nightHelp ? 'off' : rex.listening ? 'on' : rex.problem ? 'failed' : 'off'} />
                         : tab === 'today' && coming ? <ComingUpPage {...page} events={events} onBack={() => open('today')} />
                         : tab === 'today' ? <TodayPage {...page} items={items} events={events} units={props.units} onItem={onItem} onComing={() => { setComing(true); setSaid(null); }} />
                             : tab === 'people' ? <PeoplePage {...page} canCall={settings.canCall} onCall={(person) => setCard({ kind: 'call', person })} onVisitor={props.onVisitor} />
@@ -345,9 +397,10 @@ const DayBook: React.FC<DayBookProps> = (props) => {
             <div className="db-corner" onPointerDown={cornerTap} onClick={() => open('today')} aria-hidden="true" />
 
             <footer className="db-strip">
-                <button type="button" className="db-mic" onClick={props.onTalk}>
+                <button type="button" className="db-mic" onClick={talk}>
                     <Mic style={u(40)} aria-hidden="true" />
-                    {sleeping ? t('daybook:whisper') : t('daybook:talk', { name: t('daybook:assistant') })}
+                    <span>{sleeping ? t('daybook:whisper') : t('daybook:talk', { name: t('daybook:assistant') })}
+                        {rex.listening && !sleeping && <small>{t('daybook:rex.orSay')}</small>}</span>
                 </button>
                 <p className="db-say" aria-live="polite"><b>{t('daybook:assistant')}:</b> {strip}</p>
                 {!sleeping && (
@@ -363,7 +416,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
             {message && messageText && (
                 <Moment urgent icon={MessageSquare} title={t('daybook:message.title')} heading={messageText}>
                     <button type="button" className="db-btn big yes" onClick={acknowledge}><Check style={u(44)} strokeWidth={3} aria-hidden="true" />{t('daybook:message.ok')}</button>
-                    <button type="button" className="db-btn big" onClick={() => speak(messageText)}><Volume2 style={u(44)} aria-hidden="true" />{t('daybook:message.again')}</button>
+                    <button type="button" className="db-btn big" onClick={() => void speak(messageText)}><Volume2 style={u(44)} aria-hidden="true" />{t('daybook:message.again')}</button>
                 </Moment>
             )}
 
@@ -432,6 +485,14 @@ const DayBook: React.FC<DayBookProps> = (props) => {
                         </>
                     ) : <button type="button" className="db-btn big" onClick={() => setCard(null)}>{t('daybook:dose.ok')}</button>}
                 </Moment>
+            )}
+
+            {rex.state.phase !== 'idle' && !rex.emergency && (
+                <RexPanel state={rex.state} canCall={settings.canCall} onSay={rex.say} onTalk={() => rex.talk(sleeping)} onType={() => { rex.close(); props.onTalk(); }} onClose={rex.close} />
+            )}
+            {rex.emergency && (
+                <HelpPanel words={t(book.emergency ? 'daybook:rex.emergency' : 'daybook:rex.emergencyNoNumber', { number: book.emergency })} told={rex.emergency.told}
+                    canCall={settings.canCall} person={book.people.find((p) => p.phone) ?? null} onOk={rex.imOk} />
             )}
         </div>
     );

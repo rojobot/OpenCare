@@ -168,7 +168,9 @@
     "title": "Zeit zum Schlafen",
     "tomorrow": "Morgen, {{day}}",
     "nothing": "Nichts geplant.",
-    "help": "Wenn Sie Hilfe brauchen, tippen Sie auf den roten Knopf."
+    "help": "Wenn Sie Hilfe brauchen, tippen Sie auf den roten Knopf.",
+    "listening": "Wenn Sie Hilfe brauchen, rufen Sie: «Rex, help». Oder tippen Sie auf den roten Knopf.",
+    "deaf": "Heute Nacht kann ich Sie nicht hören. Tippen Sie für Hilfe auf den roten Knopf."
   },
   "say": {
     "morning": "Guten Morgen, {{name}}.",
@@ -204,7 +206,22 @@
     "look": "Aussehen",
     "paper": "Papier",
     "photoFrame": "Familienfotos im Ruhezustand zeigen",
-    "photoFrameHint": "Nach 5 Minuten ohne Berührung erscheinen die an dieses Tablet gesendeten Fotos. Die Uhrzeit bleibt sichtbar."
+    "photoFrameHint": "Nach 5 Minuten ohne Berührung erscheinen die an dieses Tablet gesendeten Fotos. Die Uhrzeit bleibt sichtbar.",
+    "listen": "Rex hört auf seinen Namen",
+    "listenHint": "Sagen Sie «Rex» und dann Ihre Frage, auf Englisch. Der Ton wird auf diesem Tablet verarbeitet und bleibt dort. Die geschriebenen Worte gehen an Ihren eigenen OpenCare-Server.",
+    "nightHelp": "Nachts «Rex, help» hören",
+    "nightHelpHint": "In der Ruhezeit hört das Tablet nur darauf. Es kann einen Ruf überhören oder sich verhören. Es ersetzt keinen Notrufknopf.",
+    "voiceSpeed": "Wie schnell Rex spricht",
+    "normal": "Normal",
+    "slow": "Langsamer",
+    "ears": {
+      "checking": "Einen Moment...",
+      "insecure": "Das Mikrofon braucht eine sichere Adresse, die mit https beginnt.",
+      "missing": "Die Spracherkennung ist noch nicht auf dem Server. Wer ihn betreut, kann scripts/get-speech-model.mjs ausführen.",
+      "denied": "Der Browser hat das Mikrofon nicht erlaubt. Erlauben Sie es in seinen Einstellungen für diese Seite.",
+      "failed": "Das Zuhören hat nicht begonnen. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+      "language": "Rex versteht nur gesprochenes Englisch. Stellen Sie diesen Bildschirm zuerst auf Englisch."
+    }
   },
   "ok": "Alles in Ordnung",
   "savedOffline": "Gerade kein Internet. Ich habe es gespeichert und sende es später.",
@@ -273,5 +290,31 @@
     "phone": "Mein Telefon",
     "doctor": "Meine Arztpraxis",
     "pharmacy": "Meine Apotheke"
+  },
+  "rex": {
+    "listening": "Ich höre zu",
+    "thinking": "Einen Moment",
+    "answer": "Rex",
+    "heard": "Sie sagten:",
+    "go": "Was möchten Sie?",
+    "think": "Ich sehe nach...",
+    "yes": "Ja",
+    "no": "Nein",
+    "again": "Noch einmal fragen",
+    "type": "Lieber tippen",
+    "close": "Fertig",
+    "orSay": "oder «Rex» sagen",
+    "called": "Haben Sie mich gerufen? Ich höre zu.",
+    "offline": "Ich kann gerade nicht nachsehen. Es gibt keine Verbindung.",
+    "weather": "{{sky}}, {{temp}} Grad.",
+    "helpTitle": "Hilfe",
+    "emergency": "Rufen Sie für Hilfe jetzt {{number}} an. Ich benachrichtige Ihre Familie.",
+    "emergencyNoNumber": "Rufen Sie für Hilfe jetzt die Notrufnummer an. Ich benachrichtige Ihre Familie.",
+    "telling": "Ich versuche weiter, Ihre Familie zu erreichen. Ich höre nicht auf.",
+    "told": "Ich habe Ihrer Familie eine Nachricht geschickt.",
+    "imOk": "Mir geht es gut",
+    "okThen": "Das freut mich. Ich sage es Ihrer Familie, sie fragt trotzdem nach.",
+    "okUntold": "In Ordnung. Ich konnte Ihre Familie nicht erreichen, es wurde nichts geschickt.",
+    "call": "{{name}} anrufen"
   }
 }

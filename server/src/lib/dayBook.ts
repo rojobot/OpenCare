@@ -1,4 +1,5 @@
 import { query } from '../db';
+import { getPublicSettings } from './circleSettings';
 import { openCheckin } from './dayWatch';
 import { visitForTablet } from './doctorVisits';
 import { listsForTablet } from './infoLists';
@@ -35,6 +36,9 @@ export function dayBookSettings(body: Record<string, unknown>): Record<string, u
     if (body.theme === 'light' || body.theme === 'dark') patch.theme = body.theme;
     if (typeof body.photoFrame === 'boolean') patch.photoFrame = body.photoFrame;
     if (typeof body.canCall === 'boolean') patch.canCall = body.canCall;
+    if (typeof body.listen === 'boolean') patch.listen = body.listen;
+    if (typeof body.nightHelp === 'boolean') patch.nightHelp = body.nightHelp;
+    if (body.voiceSpeed === 'slow' || body.voiceSpeed === 'normal') patch.voiceSpeed = body.voiceSpeed;
     for (const key of ['quietStart', 'quietEnd'] as const) {
         const time = parseTimeOfDay(body[key]);
         if (time) patch[key] = time;
@@ -148,7 +152,7 @@ export async function loadDayBook(circleId: string, now: Date = new Date()) {
     );
     const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const to = new Date(from.getTime() + UPCOMING_DAYS * DAY_MS);
-    const [visit, checkin, family, routine, events, recipient, medicines, vitals, notes, shopping, members, contacts, lists] = await Promise.all([
+    const [visit, checkin, family, routine, events, recipient, medicines, vitals, notes, shopping, members, contacts, lists, settings] = await Promise.all([
         visitForTablet(circleId),
         openCheckin(circleId),
         messagesForTablet(circleId),
@@ -196,6 +200,7 @@ export async function loadDayBook(circleId: string, now: Date = new Date()) {
             [circleId]
         ),
         listsForTablet(circleId),
+        getPublicSettings(circleId),
     ]);
 
     const nameOf = new Map((members.rows as MemberRow[]).map((m) => [m.id, m.name]));
@@ -212,6 +217,7 @@ export async function loadDayBook(circleId: string, now: Date = new Date()) {
     return {
         me: { name: [person?.first_name, person?.last_name].filter(Boolean).join(' '), address: person?.address ?? null, phone: person?.phone ?? null },
         lists,
+        emergency: settings.emergency_numbers,
         visit,
         checkin,
         ...family,
