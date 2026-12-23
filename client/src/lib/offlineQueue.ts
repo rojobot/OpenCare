@@ -14,6 +14,7 @@
  * cette file: elles remontent normalement aux pages (toasts).
  */
 import i18n from '../i18n';
+import { getKioskToken } from './kioskDevice';
 
 const STORAGE_KEY = 'opencare:write-queue';
 const MAX_QUEUE_LENGTH = 200;
@@ -151,6 +152,9 @@ export async function replay(): Promise<void> {
             const token = localStorage.getItem('token');
             if (token) headers['Authorization'] = `Bearer ${token}`;
             if (item.circleId) headers['X-Circle-Id'] = item.circleId;
+            // A paired tablet has no account: without its own key its writes would be refused, then dropped.
+            const kioskToken = getKioskToken();
+            if (kioskToken) headers['X-Kiosk-Token'] = kioskToken;
 
             let response: Response;
             try {

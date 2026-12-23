@@ -1,0 +1,17 @@
+{
+  "picked": "How many were picked up",
+  "pickedUp": "Refill picked up",
+  "pickedHint": "Adds to what is left and takes one off the refills.",
+  "lastFilled": "Last picked up on {{date}}.",
+  "left": "Refills left",
+  "ends": "Prescription ends",
+  "pharmacy": "Pharmacy",
+  "save": "Save refill details",
+  "count_one": "{{count}} refill left",
+  "count_other": "{{count}} refills left",
+  "state": {
+    "no_refills": "No refills left",
+    "ending": "Prescription ending",
+    "refill_soon": "Refill soon"
+  }
+}

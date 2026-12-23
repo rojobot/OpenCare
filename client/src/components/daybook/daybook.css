@@ -235,3 +235,32 @@
 .daybook[data-look="opencare"][data-theme="light"] .db-weather { height: fit-content; padding: calc(10 * var(--u)) calc(18 * var(--u)); border-radius: calc(18 * var(--u)); background: rgba(255, 255, 255, .94); }
 .daybook[data-look="opencare"][data-theme="light"] .db-date { color: var(--ink); }
 .daybook[data-look="opencare"] .db-veil { background: rgba(29, 36, 51, .6); }
+
+/* All is well, beside the help button */
+.daybook .db-help.ok { background: var(--yes); color: var(--yes-ink); border-color: var(--yes); padding: 0 calc(22 * var(--u)); }
+.daybook:has(.db-help.ok) .db-strip { gap: calc(14 * var(--u)); }
+.daybook:has(.db-help.ok) .db-mic { min-width: 0; }
+.daybook:has(.db-help.ok) :is(.db-mic, .db-help) { font-size: calc(28 * var(--u)); padding: 0 calc(18 * var(--u)); }
+.daybook:has(.db-help.ok) .db-say { font-size: calc(26 * var(--u)); }
+
+/* A message or photo from the family */
+.db-moment[data-tone="calm"] { border-color: var(--blue); }
+.db-moment[data-tone="calm"] header { background: var(--blue); color: var(--blue-ink); border-color: var(--blue); }
+.db-moment .answers.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(14 * var(--u)); }
+.db-moment .answers.three .db-btn { font-size: calc(31 * var(--u)); padding: 0 calc(10 * var(--u)); }
+.db-photo-big { height: calc(300 * var(--u)); display: flex; justify-content: center; }
+.db-photo-big img { max-width: 100%; height: 100%; object-fit: contain; border-radius: calc(16 * var(--u)); }
+
+/* Photo frame */
+.daybook .db-frame { position: absolute; inset: 0; z-index: 8; display: block; width: 100%; border: 0; padding: 0; background: #10141F; }
+.db-frame img { width: 100%; height: 100%; object-fit: contain; }
+.db-frame-bar { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: calc(30 * var(--u)); padding: calc(18 * var(--u)) calc(30 * var(--u)); background: rgba(16, 20, 31, .86); color: #FFFFFF; font-size: calc(30 * var(--u)); text-align: left; }
+.db-frame-bar strong { font-size: calc(46 * var(--u)); font-weight: 800; white-space: nowrap; }
+
+@media (orientation: portrait) {
+    .daybook { grid-template-rows: minmax(0, 1fr) calc(118 * var(--u)) calc(176 * var(--u)); }
+    .db-strip { flex-wrap: wrap; align-content: center; row-gap: calc(8 * var(--u)); }
+    .db-say, .daybook:has(.db-help.ok) .db-say { order: -1; flex: 1 0 100%; font-size: calc(25 * var(--u)); -webkit-line-clamp: 2; }
+    .daybook :is(.db-mic, .db-help), .daybook:has(.db-help.ok) :is(.db-mic, .db-help) { flex: 1; font-size: calc(26 * var(--u)); padding: 0 calc(10 * var(--u)); }
+    .db-veil { bottom: calc(294 * var(--u)); }
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Send to the tablet",
+  "intro": "A few words or a photo, shown and read out on the resident's own screen. The circle's messages below never appear there.",
+  "placeholder": "We built a snowman! Love from all of us.",
+  "addPhoto": "Add a photo",
+  "removePhoto": "Remove the photo",
+  "send": "Send",
+  "photo": "photo",
+  "delete": "Delete",
+  "waiting": "Not seen yet",
+  "seen": "Seen {{date}} at {{time}}",
+  "replied": "Answered: {{reply}}",
+  "replies": {
+    "thanks": "Thank you",
+    "love": "Love to you",
+    "call": "Please call me"
+  }
+}

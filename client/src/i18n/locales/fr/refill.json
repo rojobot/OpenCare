@@ -1,0 +1,17 @@
+{
+  "picked": "Quantité récupérée",
+  "pickedUp": "Renouvellement récupéré",
+  "pickedHint": "S'ajoute à ce qui reste et retire un renouvellement.",
+  "lastFilled": "Dernier retrait le {{date}}.",
+  "left": "Renouvellements restants",
+  "ends": "Fin de l'ordonnance",
+  "pharmacy": "Pharmacie",
+  "save": "Enregistrer",
+  "count_one": "{{count}} renouvellement restant",
+  "count_other": "{{count}} renouvellements restants",
+  "state": {
+    "no_refills": "Plus de renouvellement",
+    "ending": "L'ordonnance se termine",
+    "refill_soon": "À renouveler bientôt"
+  }
+}

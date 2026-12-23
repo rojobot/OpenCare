@@ -19,6 +19,7 @@ import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { dateLocale, formatClock } from '../i18n/format';
 import { Badge, Button, Dialog, Select, Textarea } from '../components/ui';
 import { EmptyState } from '../components/app';
+import TabletMessagesCard from '../components/app/TabletMessagesCard';
 import { cn } from '../lib/utils';
 
 // Limites alignées sur server/src/routes/messages.ts
@@ -794,6 +795,8 @@ const Messages: React.FC = () => {
                     {error}
                 </div>
             ) : null}
+
+            <TabletMessagesCard />
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h1 className="text-h1 text-foreground">{t('messages:title')}</h1>

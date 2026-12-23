@@ -125,6 +125,7 @@ const normalizeSettings = (raw: Partial<KioskSettings> | null | undefined): Kios
         look: raw?.look === 'paper' ? 'paper' : 'opencare',
         theme: raw?.theme === 'dark' ? 'dark' : 'light',
         canCall: raw?.canCall === true,
+        photoFrame: raw?.photoFrame !== false,
         quietStart: TIME_RE.test(raw?.quietStart ?? '') ? raw!.quietStart! : '21:00',
         quietEnd: TIME_RE.test(raw?.quietEnd ?? '') ? raw!.quietEnd! : '07:00',
         location: loc && typeof loc.lat === 'number' && typeof loc.lon === 'number' && typeof loc.name === 'string' ? loc : null,
@@ -585,6 +586,7 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
                     onReminderShown={closeReminder}
                     helpBusy={sending !== null}
                     onHelp={() => void sendStatus('help')}
+                    onOk={() => void sendStatus('ok')}
                     onTalk={() => setCompanionOpen(true)}
                     onVisitor={() => setVisitorOpen(true)}
                     onEmergency={() => setEmergencyOpen(true)}
@@ -1143,6 +1145,10 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
                                         <label className="flex items-start gap-3" style={{ fontSize: 18 }}>
                                             <input type="checkbox" className="mt-1 h-6 w-6 shrink-0" checked={settings.canCall} onChange={(e) => updateSettings({ canCall: e.target.checked })} />
                                             <span><b>{t('daybook:settings.canCall')}</b><br />{t('daybook:settings.canCallHint')}</span>
+                                        </label>
+                                        <label className="flex items-start gap-3" style={{ fontSize: 18 }}>
+                                            <input type="checkbox" className="mt-1 h-6 w-6 shrink-0" checked={settings.photoFrame} onChange={(e) => updateSettings({ photoFrame: e.target.checked })} />
+                                            <span><b>{t('daybook:settings.photoFrame')}</b><br />{t('daybook:settings.photoFrameHint')}</span>
                                         </label>
                                         <div style={{ fontSize: 18 }}>
                                             <p className="mb-2 font-bold">{t('daybook:settings.quiet')}</p>

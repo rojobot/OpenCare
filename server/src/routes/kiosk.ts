@@ -16,7 +16,7 @@ import { loadRules, createHelpRequest, resolveTargets } from '../lib/escalation'
 import { fetchImmichRandomPhoto } from '../services/integrations/immich';
 import { checkIn, checkOut, addVisitNote, VISITOR_TYPES, VisitorType } from '../lib/visits';
 import { VISITOR_TASK_ROLE, kioskTaskScope } from '../lib/taskRoles';
-import { dayBookSettings } from '../lib/dayBook';
+import { dayBookSettings, tickedAt } from '../lib/dayBook';
 import { assertSafeIntegrationUrl, UnsafeUrlError } from '../utils/urlGuard';
 import { langFromRequest, pickLang, textLang, type TextLang, type Lang } from '../lib/i18n';
 
@@ -309,6 +309,7 @@ router.post('/intakes/confirm', kioskOrMember(), allowDeviceOr(...HEALTH_WRITER_
             if (visit.rows[0]?.visitor_name) authorName = visit.rows[0].visitor_name as string;
         }
 
+        const madeAt = tickedAt(req.body?.ticked_at);
         const confirmed: unknown[] = [];
         for (const id of ids) {
             const intake = await fetchIntakeForUpdate(client, id, req.circleId!);
@@ -316,6 +317,8 @@ router.post('/intakes/confirm', kioskOrMember(), allowDeviceOr(...HEALTH_WRITER_
             const current = await client.query('SELECT status FROM medication_intakes WHERE id = $1', [id]);
             if (current.rows[0]?.status === 'taken') continue;
             confirmed.push(await applyIntakeStatus(client, intake, 'taken', { name: authorName, sender }, source));
+            // Ticked without internet: keep the real time, not the time it was sent.
+            if (madeAt) await client.query('UPDATE medication_intakes SET confirmed_at = $2 WHERE id = $1', [id, madeAt]);
         }
         await client.query('COMMIT');
 

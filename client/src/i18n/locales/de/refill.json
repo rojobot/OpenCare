@@ -1,0 +1,17 @@
+{
+  "picked": "Abgeholte Menge",
+  "pickedUp": "Nachschub abgeholt",
+  "pickedHint": "Wird zum Rest gezählt und zieht eine Wiederholung ab.",
+  "lastFilled": "Zuletzt abgeholt am {{date}}.",
+  "left": "Verbleibende Wiederholungen",
+  "ends": "Rezept gültig bis",
+  "pharmacy": "Apotheke",
+  "save": "Angaben speichern",
+  "count_one": "Noch {{count}} Wiederholung",
+  "count_other": "Noch {{count}} Wiederholungen",
+  "state": {
+    "no_refills": "Keine Wiederholung mehr",
+    "ending": "Rezept läuft ab",
+    "refill_soon": "Bald nachbestellen"
+  }
+}

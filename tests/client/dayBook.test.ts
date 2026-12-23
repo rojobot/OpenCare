@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildMyDay, isQuiet, nextThing, packPages, pageOf, partOfDay, pillPeriod, readTitle, type BookIntake } from '../../client/src/lib/dayBook';
+import { buildMyDay, isQuiet, nextThing, packPages, pageOf, partOfDay, pillPeriod, readTitle, withPending, type BookIntake } from '../../client/src/lib/dayBook';
 
 const at = (time: string) => new Date(`2026-12-23T${time}:00`);
 const dose = (id: string, time: string, status: BookIntake['status'] = 'pending', confirmed: string | null = null): BookIntake => ({
@@ -85,5 +85,14 @@ describe('times and pages', () => {
         expect(packPages([50, 50, 50, 50], cost, 150, 100)).toEqual([[50, 50], [50, 50]]);
         expect(packPages([500, 50], cost, 150, 100)).toEqual([[500], [50]]);
         expect(packPages([], cost, 150, 100)).toEqual([]);
+    });
+});
+
+describe('withPending', () => {
+    it('shows ticks made without internet, and ticks taken off', () => {
+        const day = withPending([dose('a', '09:00'), dose('b', '09:00', 'taken', '09:01')], [{ id: 'r', title: 'Walk', time: null, done_at: null }],
+            { intakes: { a: '2026-12-23T09:05:00', b: null }, routine: { r: '2026-12-23T09:10:00' } });
+        expect(day.intakes.map((i) => [i.status, i.confirmed_at])).toEqual([['taken', '2026-12-23T09:05:00'], ['pending', null]]);
+        expect(day.routine[0].done_at).toBe('2026-12-23T09:10:00');
     });
 });

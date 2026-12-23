@@ -1,4 +1,6 @@
 import { query } from '../db';
+import { openCheckin } from './dayWatch';
+import { messagesForTablet } from './tabletMessages';
 import { expandEventOccurrences, toLocalISO } from '../routes/events';
 
 /**
@@ -26,12 +28,23 @@ export function dayBookSettings(body: Record<string, unknown>): Record<string, u
     if (body.style === 'daybook' || body.style === 'classic') patch.style = body.style;
     if (body.look === 'opencare' || body.look === 'paper') patch.look = body.look;
     if (body.theme === 'light' || body.theme === 'dark') patch.theme = body.theme;
+    if (typeof body.photoFrame === 'boolean') patch.photoFrame = body.photoFrame;
     if (typeof body.canCall === 'boolean') patch.canCall = body.canCall;
     for (const key of ['quietStart', 'quietEnd'] as const) {
         const time = parseTimeOfDay(body[key]);
         if (time) patch[key] = time;
     }
     return patch;
+}
+
+/**
+ * When a tick was really made, for one saved without internet and sent later.
+ * Only the last day is believed; anything else means "now".
+ */
+export function tickedAt(value: unknown, now: Date = new Date()): string | null {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+    const age = now.getTime() - value;
+    return age >= 0 && age <= DAY_MS ? toLocalISO(new Date(value)) : null;
 }
 
 export interface RoutineRow {
@@ -71,6 +84,16 @@ export function routineForDay(rows: RoutineRow[], now: Date): RoutineItem[] {
     }));
 }
 
+/** Today's timed items still to do, not yet told to the family (lib/dayWatch). */
+export async function untickedRoutine(circleId: string, now: Date): Promise<{ id: string; title: string; time: string }[]> {
+    const { rows } = await query(
+        `SELECT id, title, frequency, due_date, time_of_day, is_completed, completed_at, created_at FROM tasks
+         WHERE circle_id = $1 AND category = $2 AND time_of_day IS NOT NULL AND (alerted_on IS NULL OR alerted_on < CURRENT_DATE)`,
+        [circleId, ROUTINE_CATEGORY]
+    );
+    return routineForDay(rows as RoutineRow[], now).flatMap((item) => (item.time && !item.done_at ? [{ id: item.id, title: item.title, time: item.time }] : []));
+}
+
 /** Whole days of stock left, or null when it cannot be known. Always an estimate. */
 export function daysOfStock(stock: unknown, schedules: { quantity: unknown; days_of_week: unknown }[]): number | null {
     if (stock === null || stock === undefined) return null;
@@ -95,7 +118,9 @@ export async function loadDayBook(circleId: string, now: Date = new Date()) {
     );
     const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const to = new Date(from.getTime() + UPCOMING_DAYS * DAY_MS);
-    const [routine, events, recipient, medicines, vitals, notes, shopping, members, contacts] = await Promise.all([
+    const [checkin, family, routine, events, recipient, medicines, vitals, notes, shopping, members, contacts] = await Promise.all([
+        openCheckin(circleId),
+        messagesForTablet(circleId),
         query('SELECT id, title, frequency, due_date, time_of_day, is_completed, completed_at, created_at FROM tasks WHERE circle_id = $1 AND category = $2 ORDER BY time_of_day NULLS LAST, created_at', [circleId, ROUTINE_CATEGORY]),
         query(
             `SELECT * FROM events WHERE circle_id = $1 AND start_time <= $3 AND (rrule IS NOT NULL OR start_time >= $2) ORDER BY start_time`,
@@ -150,6 +175,8 @@ export async function loadDayBook(circleId: string, now: Date = new Date()) {
     ).sort((a, b) => a.start_time.localeCompare(b.start_time)).slice(0, 10);
 
     return {
+        checkin,
+        ...family,
         routine: routineForDay(routine.rows as RoutineRow[], now),
         upcoming,
         allergies: splitAllergies(recipient.rows[0]?.allergies),

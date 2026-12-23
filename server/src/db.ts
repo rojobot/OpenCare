@@ -420,6 +420,44 @@ export const runMigrations = async () => {
         // Day Book tablet style: the resident's routine has times, and notes are shown there only on request.
         `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS time_of_day TIME;`,
         `ALTER TABLE circle_notes ADD COLUMN IF NOT EXISTS on_tablet BOOLEAN NOT NULL DEFAULT FALSE;`,
+        `CREATE TABLE IF NOT EXISTS tablet_messages (
+            id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+            circle_id UUID NOT NULL REFERENCES care_circles(id) ON DELETE CASCADE,
+            author_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+            author_name VARCHAR(100) NOT NULL,
+            content VARCHAR(300) NOT NULL DEFAULT '',
+            photo TEXT,
+            seen_at TIMESTAMP,
+            reply VARCHAR(10),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );`,
+        `CREATE INDEX IF NOT EXISTS idx_tablet_messages_circle ON tablet_messages(circle_id, created_at DESC);`,
+        `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS alerted_on DATE;`,
+        `CREATE TABLE IF NOT EXISTS day_watch (
+            circle_id UUID PRIMARY KEY REFERENCES care_circles(id) ON DELETE CASCADE,
+            routine_alerts BOOLEAN NOT NULL DEFAULT FALSE,
+            routine_minutes INTEGER NOT NULL DEFAULT 60,
+            checkin BOOLEAN NOT NULL DEFAULT FALSE,
+            checkin_time TIME NOT NULL DEFAULT '10:00',
+            answer_minutes INTEGER NOT NULL DEFAULT 15,
+            email BOOLEAN NOT NULL DEFAULT FALSE,
+            member_ids JSONB NOT NULL DEFAULT '[]',
+            away_from DATE,
+            away_to DATE,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );`,
+        `CREATE TABLE IF NOT EXISTS checkins (
+            id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+            circle_id UUID NOT NULL REFERENCES care_circles(id) ON DELETE CASCADE,
+            day DATE NOT NULL DEFAULT CURRENT_DATE,
+            asked_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            answered_at TIMESTAMP,
+            answer VARCHAR(10) CHECK (answer IN ('fine', 'not_good')),
+            alerted_at TIMESTAMP,
+            UNIQUE (circle_id, day)
+        );`,
+        `ALTER TABLE medications ADD COLUMN IF NOT EXISTS refills_left INTEGER, ADD COLUMN IF NOT EXISTS prescription_ends DATE,
+            ADD COLUMN IF NOT EXISTS pharmacy VARCHAR(100), ADD COLUMN IF NOT EXISTS last_filled DATE, ADD COLUMN IF NOT EXISTS refill_told VARCHAR(20);`,
         // Sign-in with Google, Apple or Microsoft: which outside identity opens which account.
         `CREATE TABLE IF NOT EXISTS user_identities (
             id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

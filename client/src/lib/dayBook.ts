@@ -27,7 +27,11 @@ export interface BookVital { type: 'glucose' | 'bp' | 'weight'; value: number | 
 export interface BookNote { id: string; author_name: string; content: string; created_at: string }
 export interface BookShoppingItem { id: string; name: string; is_checked: boolean; added_by_name: string | null; created_at: string }
 export interface BookPerson { id: string; name: string; category: string; phone: string | null; organization: string | null; avatar_url: string | null }
+export interface BookMessage { id: string; author_name: string; content: string; has_photo: boolean; created_at: string }
 export interface DayBookData {
+    /** "Are you all right?", waiting for an answer. */
+    checkin: { id: string } | null;
+    messages: BookMessage[]; photos: { id: string; author_name: string }[];
     routine: RoutineItem[]; upcoming: BookEvent[]; allergies: string[]; medicines: BookMedicine[];
     vitals: BookVital[]; notes: BookNote[]; shopping: BookShoppingItem[]; people: BookPerson[];
 }
@@ -154,4 +158,18 @@ export function packPages<T>(items: T[], cost: (item: T, above: T | undefined) =
     };
     const whole = fill(limit);
     return whole.length <= 1 ? whole : fill(limitWithMore);
+}
+
+/** Ticks saved on the tablet without internet, waiting to be sent. Value: when it was ticked, or null for a tick taken off. */
+export interface PendingTicks { intakes: Record<string, string | null>; routine: Record<string, string | null> }
+export const NO_PENDING: PendingTicks = { intakes: {}, routine: {} };
+export const hasPending = (p: PendingTicks): boolean => Object.keys(p.intakes).length + Object.keys(p.routine).length > 0;
+
+/** The day as the resident left it, whatever the server has heard so far. */
+export function withPending(intakes: BookIntake[], routine: RoutineItem[], pending: PendingTicks): { intakes: BookIntake[]; routine: RoutineItem[] } {
+    return {
+        intakes: intakes.map((i) => (i.id in pending.intakes
+            ? { ...i, status: pending.intakes[i.id] ? 'taken' as const : 'pending' as const, confirmed_at: pending.intakes[i.id] } : i)),
+        routine: routine.map((r) => (r.id in pending.routine ? { ...r, done_at: pending.routine[r.id] } : r)),
+    };
 }

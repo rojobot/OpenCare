@@ -23,6 +23,7 @@ export type WsEntity =
     | 'events'
     | 'tasks'
     | 'shopping'
+    | 'tablet_messages'
     | 'messages'
     | 'documents'
     | 'contacts'

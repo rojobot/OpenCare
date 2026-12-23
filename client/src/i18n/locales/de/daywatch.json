@@ -1,0 +1,20 @@
+{
+  "title": "Den Tag im Blick",
+  "intro": "Zwei ruhige Kontrollen für den Tag der Person. Medikamente haben oben eigene Regeln.",
+  "routine_alerts": "Bescheid geben, wenn etwas im Tagesablauf nicht abgehakt ist",
+  "routine_alerts_hint": "Einmal am Tag für jeden Punkt mit Uhrzeit. Es kann auch erledigt sein, ohne abgehakt worden zu sein.",
+  "routine_minutes": "Minuten nach der Uhrzeit",
+  "checkin": "An einem stillen Morgen «Geht es Ihnen gut?» fragen",
+  "checkin_hint": "Hat seit 5 Uhr niemand das Tablet berührt, fragt es nach. Ohne Antwort oder bei «Nicht so gut» sagen wir Ihnen Bescheid.",
+  "checkin_time": "Fragen um",
+  "answer_minutes": "Minuten zum Antworten",
+  "who": "Wen benachrichtigen (höchstens 5)",
+  "who_hint": "Niemand ausgewählt: alle Administratoren und die Familie.",
+  "email": "Auch per E-Mail",
+  "email_hint": "Zusätzlich zur App und den Mitteilungen auf dem Telefon.",
+  "email_hint_off": "Auf dem Server ist noch keine E-Mail eingerichtet.",
+  "away_from": "Abwesend von",
+  "away_to": "Bis",
+  "limits": "Das ist kein Notrufdienst. Tablet, Internet und Server müssen funktionieren.",
+  "saved": "Gespeichert."
+}

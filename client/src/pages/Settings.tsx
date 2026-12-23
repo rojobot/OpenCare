@@ -26,6 +26,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useCircle } from '../contexts/CircleContext';
 import { useTheme } from '../contexts/ThemeContext';
 import KioskDevicesCard from '../components/app/KioskDevicesCard';
+import DayWatchCard from '../components/app/DayWatchCard';
 import EscalationCard from '../components/app/EscalationCard';
 import RegionSettingsCard from '../components/app/RegionSettingsCard';
 import SignInMethodsCard from '../components/app/SignInMethodsCard';
@@ -786,6 +787,7 @@ const Settings: React.FC = () => {
 
             {/* Alertes et escalade (admins) */}
             {isAdmin && <EscalationCard />}
+            {isAdmin && <DayWatchCard />}
 
             {/* Export (per circle, admins only) */}
             {isAdmin && (

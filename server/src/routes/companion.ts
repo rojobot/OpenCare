@@ -17,6 +17,7 @@ import {
     detectIntent,
     hasDistressSignal,
     answerIntent,
+    hasPaid,
     buildTodayFacts,
     capabilitiesReply,
     distressHint,
@@ -67,6 +68,19 @@ function buildAlertTexts(name: string, language: Lang): { title: string; message
         title: `💬 ${who} a peut-être besoin d'attention`,
         message: 'Un signal est apparu pendant une conversation sur le kiosk. Pensez à prendre des nouvelles.',
     };
+}
+
+async function noteScam(circleId: string, name: string, language: Lang): Promise<void> {
+    await query(
+        `INSERT INTO journal_entries (circle_id, author_name, type, content, data) VALUES ($1, $2, 'note', $3, $4)`,
+        [circleId, name, pick(language, {
+            fr: "A parlé d'une demande d'argent ou de mots de passe. Le conseil donné : ne rien payer, en parler à la famille.",
+            en: 'Mentioned being asked for money or passwords. Advice given: pay nothing, talk to family.',
+            es: 'Ha hablado de una petición de dinero o contraseñas. Consejo dado: no pagar nada y hablar con la familia.',
+            de: 'Hat eine Bitte um Geld oder Passwörter erwähnt. Rat: nichts bezahlen, mit der Familie sprechen.',
+        }), JSON.stringify({ source: 'companion', topic: 'scam' })]
+    );
+    await broadcastToCircle(circleId, { type: 'update', entity: 'journal', action: 'created' });
 }
 
 async function escalate(circleId: string, recipientFirstName: string, flagReason: string, language: Lang): Promise<void> {
@@ -170,6 +184,13 @@ router.post('/message', allowDeviceOr(...JOURNAL_WRITER_ROLES), async (req: Kios
         if (intent && !(distress && aiReady)) {
             reply = answerIntent(intent, facts, language, now);
             source = 'facts';
+            if (intent === 'scam') {
+                // Family hear at once if money has gone; otherwise it waits for them in the journal.
+                const paid = hasPaid(lastUser);
+                flagged = paid;
+                flagReason = pick(language, { fr: 'a peut-être payé une arnaque', en: 'may have paid a scam', es: 'puede haber pagado una estafa', de: 'hat möglicherweise Betrügern Geld gegeben' });
+                if (!paid) await noteScam(circleId, recipientFirstName, language);
+            }
             if (intent === 'help') {
                 flagged = true;
                 flagReason = pick(language, { fr: "demande d'aide", en: 'asked for help', es: 'ha pedido ayuda', de: "bat um Hilfe" });

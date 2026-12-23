@@ -135,7 +135,7 @@ export async function loadAttention(
         query(
             `SELECT id, title AS label, due_date
              FROM tasks
-             WHERE circle_id = $1 AND is_completed = FALSE AND due_date IS NOT NULL AND due_date < NOW()
+             WHERE circle_id = $1 AND is_completed = FALSE AND category <> 'routine' AND due_date IS NOT NULL AND due_date < NOW()
                AND ${tasksFilter.sql}
              ORDER BY due_date
              LIMIT 20`,

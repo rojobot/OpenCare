@@ -215,6 +215,12 @@ CREATE TABLE medications (
     stock_quantity NUMERIC(8, 2),
     stock_alert_threshold NUMERIC(8, 2),
     stock_updated_at TIMESTAMP,
+    -- Refills (lib/refills): what the prescription still allows, and the last status the family were told.
+    refills_left INTEGER,
+    prescription_ends DATE,
+    pharmacy VARCHAR(100),
+    last_filled DATE,
+    refill_told VARCHAR(20),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -323,6 +329,8 @@ CREATE TABLE tasks (
     assigned_role VARCHAR(20) CHECK (assigned_role IN ('nurse', 'helper', 'physio', 'family')),
     -- Time shown on the tablet, for the resident's own routine (category 'routine').
     time_of_day TIME,
+    -- Last day the family were told it was not done (lib/dayWatch): once a day at most.
+    alerted_on DATE,
     completed_at TIMESTAMP,
     completed_by UUID REFERENCES users(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -690,6 +698,46 @@ CREATE TABLE integrations (
     UNIQUE(circle_id, type)
 );
 CREATE INDEX idx_integrations_circle ON integrations(circle_id);
+
+-- Words and photos sent to the resident's own screen, apart from the carers' chat.
+CREATE TABLE tablet_messages (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    circle_id UUID NOT NULL REFERENCES care_circles(id) ON DELETE CASCADE,
+    author_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    author_name VARCHAR(100) NOT NULL,
+    content VARCHAR(300) NOT NULL DEFAULT '',
+    photo TEXT,
+    seen_at TIMESTAMP,
+    reply VARCHAR(10),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_tablet_messages_circle ON tablet_messages(circle_id, created_at DESC);
+
+-- Alerts for the resident's routine, and the "Are you all right?" question on quiet mornings.
+CREATE TABLE day_watch (
+    circle_id UUID PRIMARY KEY REFERENCES care_circles(id) ON DELETE CASCADE,
+    routine_alerts BOOLEAN NOT NULL DEFAULT FALSE,
+    routine_minutes INTEGER NOT NULL DEFAULT 60,
+    checkin BOOLEAN NOT NULL DEFAULT FALSE,
+    checkin_time TIME NOT NULL DEFAULT '10:00',
+    answer_minutes INTEGER NOT NULL DEFAULT 15,
+    email BOOLEAN NOT NULL DEFAULT FALSE,
+    member_ids JSONB NOT NULL DEFAULT '[]',
+    away_from DATE,
+    away_to DATE,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE checkins (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    circle_id UUID NOT NULL REFERENCES care_circles(id) ON DELETE CASCADE,
+    day DATE NOT NULL DEFAULT CURRENT_DATE,
+    asked_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    answered_at TIMESTAMP,
+    answer VARCHAR(10) CHECK (answer IN ('fine', 'not_good')),
+    alerted_at TIMESTAMP,
+    UNIQUE (circle_id, day)
+);
 
 -- Sign-in with Google, Apple or Microsoft: which outside identity opens which account.
 CREATE TABLE user_identities (

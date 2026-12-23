@@ -198,6 +198,29 @@
     "to": "À",
     "onePage": "Une seule page (OpenCare)",
     "look": "Apparence",
-    "paper": "Papier"
+    "paper": "Papier",
+    "photoFrame": "Afficher les photos de famille au repos",
+    "photoFrameHint": "Après 5 minutes sans toucher l'écran, les photos envoyées à cette tablette s'affichent. L'heure reste visible."
+  },
+  "ok": "Tout va bien",
+  "savedOffline": "Pas d'internet en ce moment. Je l'ai gardé et je l'enverrai plus tard.",
+  "letter": {
+    "title": "Un message de {{name}}",
+    "photo": "Une photo de {{name}}",
+    "thanks": "Merci",
+    "call": "Appelle-moi",
+    "sent": "J'ai prévenu {{name}}."
+  },
+  "frame": {
+    "from": "De {{name}}",
+    "close": "Revenir à aujourd'hui"
+  },
+  "checkin": {
+    "title": "Bonjour, {{name}}",
+    "ask": "Est-ce que tout va bien ?",
+    "fine": "Oui, ça va",
+    "not_good": "Pas très bien",
+    "fine_reply": "Tant mieux. Bonne journée.",
+    "not_good_reply": "J'ai prévenu votre famille. Si vous avez besoin d'aide maintenant, touchez le bouton rouge."
   }
 }

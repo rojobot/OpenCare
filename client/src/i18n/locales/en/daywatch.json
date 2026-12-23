@@ -1,0 +1,20 @@
+{
+  "title": "Watching over the day",
+  "intro": "Two gentle checks for the resident's day. Doses have their own rules above.",
+  "routine_alerts": "Tell us when a routine item isn't ticked",
+  "routine_alerts_hint": "Once a day for each item with a time. It may have been done without being ticked.",
+  "routine_minutes": "Minutes after its time",
+  "checkin": "Ask \"Are you all right?\" on a quiet morning",
+  "checkin_hint": "If nobody has touched the tablet since 5 AM, it asks. No answer, or \"Not so good\", and we tell you.",
+  "checkin_time": "Ask at",
+  "answer_minutes": "Minutes to answer",
+  "who": "Who to tell (up to 5)",
+  "who_hint": "Nobody ticked: every administrator and family member.",
+  "email": "By email as well",
+  "email_hint": "As well as the app and phone notifications.",
+  "email_hint_off": "The server has no email set up yet.",
+  "away_from": "Away from",
+  "away_to": "Until",
+  "limits": "This is not an emergency service. It needs the tablet, the internet and the server to be working.",
+  "saved": "Saved."
+}

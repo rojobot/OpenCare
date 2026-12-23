@@ -44,6 +44,10 @@ const QUEUEABLE_PREFIXES = [
     '/api/contacts',
     '/api/expenses',
     '/api/messages',
+    // The resident's ticks. Never the help button: it must say so when it did not go out.
+    '/api/kiosk/intakes/confirm',
+    '/api/kiosk/day-book/intakes/undo',
+    '/api/kiosk/day-book/routine',
 ];
 
 const isQueueableWrite = (method: string, endpoint: string): boolean => {

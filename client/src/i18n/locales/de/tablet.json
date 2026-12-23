@@ -1,0 +1,18 @@
+{
+  "title": "An das Tablet senden",
+  "intro": "Ein paar Worte oder ein Foto, auf dem Bildschirm der Person gezeigt und vorgelesen. Die Nachrichten des Kreises erscheinen dort nie.",
+  "placeholder": "Wir haben einen Schneemann gebaut! Alles Liebe.",
+  "addPhoto": "Foto hinzufügen",
+  "removePhoto": "Foto entfernen",
+  "send": "Senden",
+  "photo": "Foto",
+  "delete": "Löschen",
+  "waiting": "Noch nicht gesehen",
+  "seen": "Gesehen am {{date}} um {{time}}",
+  "replied": "Antwort: {{reply}}",
+  "replies": {
+    "thanks": "Danke",
+    "love": "Alles Liebe",
+    "call": "Ruf mich an"
+  }
+}

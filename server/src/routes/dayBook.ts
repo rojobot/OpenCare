@@ -1,11 +1,15 @@
 import { Router, Response } from 'express';
 import { query, getClient } from '../db';
 import { CARE_WORKER_ROLES, CircleRole } from '../middleware/circle';
-import { allowDeviceOr, kioskOrMember, kioskSender, KioskRequest } from '../middleware/kioskDevice';
+import { allowDeviceOr, kioskOrMember, kioskSender, requireDevice, KioskRequest } from '../middleware/kioskDevice';
 import { broadcastToCircle } from '../lib/broadcaster';
 import { logChange, type ChangeSource } from '../lib/changeLog';
 import { applyIntakeStatus, fetchIntakeForUpdate } from '../lib/intakes';
-import { loadDayBook, ROUTINE_CATEGORY } from '../lib/dayBook';
+import { loadDayBook, ROUTINE_CATEGORY, tickedAt } from '../lib/dayBook';
+import { answerCheckin } from '../lib/dayWatch';
+import { createNotification } from '../lib/notifications';
+import { pick, pickLang } from '../lib/i18n';
+import { isReply, loadPhoto, type TabletReply } from '../lib/tabletMessages';
 
 /** The Day Book tablet style: its page data, and the few things the resident can change. */
 const router = Router();
@@ -46,9 +50,9 @@ router.put('/routine/:id', kioskOrMember(), allowDeviceOr(...WRITERS), async (re
     try {
         const done: boolean = req.body.done;
         const result = await query(
-            `UPDATE tasks SET is_completed = $1, completed_at = CASE WHEN $1 THEN CURRENT_TIMESTAMP::timestamp END, completed_by = NULL
+            `UPDATE tasks SET is_completed = $1, completed_at = CASE WHEN $1 THEN COALESCE($5::timestamp, CURRENT_TIMESTAMP::timestamp) END, completed_by = NULL
              WHERE id = $2 AND circle_id = $3 AND category = $4 RETURNING title`,
-            [done, id, req.circleId, ROUTINE_CATEGORY]
+            [done, id, req.circleId, ROUTINE_CATEGORY, tickedAt(req.body.ticked_at)]
         );
         if (result.rows.length === 0) return res.status(404).json({ success: false, error: 'Task not found' });
         await broadcastToCircle(req.circleId!, { type: 'update', entity: 'tasks', action: 'updated' });
@@ -141,6 +145,74 @@ router.post('/shopping/:id/undo', kioskOrMember(), allowDeviceOr(...WRITERS), as
         return res.json({ success: true });
     } catch (error) {
         return fail(res, 'shopping undo', error);
+    }
+});
+
+// ── Signs of life ──
+// The screen was touched. Sent at most every half hour, it feeds the quiet-day checks.
+router.post('/alive', kioskOrMember(), requireDevice, async (req: KioskRequest, res: Response) => {
+    try {
+        await query(`INSERT INTO presence_signals (circle_id, source, kind, payload) VALUES ($1, 'tablet', 'touch', $2)`,
+            [req.circleId, JSON.stringify({ device_id: req.kioskDevice!.id })]);
+        return res.json({ success: true });
+    } catch (error) {
+        return fail(res, 'alive', error);
+    }
+});
+
+router.post('/checkin', kioskOrMember(), allowDeviceOr(...WRITERS), async (req: KioskRequest, res: Response) => {
+    const answer = req.body?.answer;
+    if (answer !== 'fine' && answer !== 'not_good') return res.status(400).json({ success: false, error: 'Invalid answer' });
+    try {
+        const saved = await answerCheckin(req.circleId!, answer);
+        return saved ? res.json({ success: true }) : res.status(404).json({ success: false, error: 'No open question' });
+    } catch (error) {
+        return fail(res, 'check-in', error);
+    }
+});
+
+// ── Messages and photos from the family ──
+router.get('/messages/:id/photo', kioskOrMember(), allowDeviceOr(...READERS), async (req: KioskRequest, res: Response) => {
+    try {
+        const photo = UUID_RE.test(String(req.params.id)) ? await loadPhoto(req.circleId!, String(req.params.id)) : null;
+        if (!photo) return res.status(404).json({ success: false, error: 'Photo not found' });
+        return res.type(photo.type).setHeader('Cache-Control', 'private, max-age=86400').send(photo.bytes);
+    } catch (error) {
+        return fail(res, 'photo', error);
+    }
+});
+
+const REPLY_TEXT: Record<TabletReply, Record<'fr' | 'en' | 'es' | 'de', string>> = {
+    thanks: { fr: 'Merci !', en: 'Thank you!', es: '¡Gracias!', de: 'Danke!' },
+    love: { fr: 'Je pense à toi.', en: 'Love to you.', es: 'Un abrazo.', de: 'Alles Liebe.' },
+    call: { fr: 'Appelle-moi quand tu peux.', en: 'Please call me when you can.', es: 'Llámame cuando puedas.', de: 'Bitte ruf mich an, wenn du kannst.' },
+};
+
+router.post('/messages/:id/seen', kioskOrMember(), allowDeviceOr(...WRITERS), async (req: KioskRequest, res: Response) => {
+    const id = String(req.params.id);
+    const reply = req.body?.reply ?? null;
+    if (!UUID_RE.test(id) || (reply !== null && !isReply(reply))) return res.status(400).json({ success: false, error: 'Invalid request' });
+    try {
+        const result = await query(
+            `UPDATE tablet_messages m SET seen_at = COALESCE(m.seen_at, CURRENT_TIMESTAMP), reply = COALESCE($3, m.reply)
+             WHERE m.id = $1 AND m.circle_id = $2
+             RETURNING m.author_user_id, (SELECT language FROM users u WHERE u.id = m.author_user_id) AS language,
+                       (SELECT first_name FROM care_recipients r WHERE r.circle_id = m.circle_id) AS first_name`,
+            [id, req.circleId, reply]
+        );
+        const row = result.rows[0] as { author_user_id: string | null; language: string | null; first_name: string | null } | undefined;
+        if (!row) return res.status(404).json({ success: false, error: 'Message not found' });
+        if (reply && row.author_user_id) {
+            const lang = pickLang(row.language);
+            await createNotification({
+                userId: row.author_user_id, circleId: req.circleId, type: 'tablet_reply', relatedId: id, url: '/messages', tag: `tablet-${id}`,
+                title: row.first_name?.trim() || 'Kiosk', message: pick(lang, REPLY_TEXT[reply as TabletReply]),
+            });
+        }
+        await broadcastToCircle(req.circleId!, { type: 'update', entity: 'tablet_messages', action: 'updated' });
+        return res.json({ success: true });
+    } catch (error) {
+        return fail(res, 'message', error);
     }
 });
 

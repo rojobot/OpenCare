@@ -1,0 +1,20 @@
+{
+  "title": "Veiller sur la journée",
+  "intro": "Deux vérifications discrètes de la journée de la personne. Les médicaments ont leurs propres règles ci-dessus.",
+  "routine_alerts": "Nous prévenir quand un point de la routine n'est pas coché",
+  "routine_alerts_hint": "Une fois par jour pour chaque point qui a une heure. C'est peut-être fait sans avoir été coché.",
+  "routine_minutes": "Minutes après l'heure prévue",
+  "checkin": "Demander « Est-ce que tout va bien ? » si la matinée est calme",
+  "checkin_hint": "Si personne n'a touché la tablette depuis 5 h, elle pose la question. Sans réponse, ou avec « Pas très bien », nous vous prévenons.",
+  "checkin_time": "Demander à",
+  "answer_minutes": "Minutes pour répondre",
+  "who": "Qui prévenir (5 au plus)",
+  "who_hint": "Personne de coché : tous les administrateurs et la famille.",
+  "email": "Par e-mail aussi",
+  "email_hint": "En plus de l'application et des notifications du téléphone.",
+  "email_hint_off": "Le serveur n'a pas encore d'e-mail configuré.",
+  "away_from": "Absence du",
+  "away_to": "Au",
+  "limits": "Ce n'est pas un service d'urgence. La tablette, internet et le serveur doivent fonctionner.",
+  "saved": "Enregistré."
+}

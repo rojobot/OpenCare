@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bell, Check, Hand, Heart, MessageSquare, Mic, NotebookText, Phone, Radio, Sun, Users, Volume2, X } from 'lucide-react';
+import { Bell, Check, Hand, Heart, Image as ImageIcon, ThumbsUp, MessageSquare, Mic, NotebookText, Phone, Radio, Sun, Users, Volume2, X } from 'lucide-react';
 import { api } from '../../lib/api';
+import { getQueueSize, subscribe } from '../../lib/offlineQueue';
 import { useWebSocketUpdates } from '../../hooks/useWebSocketUpdates';
 import { formatClock, intlLocale } from '../../i18n/format';
 import { formatAmount } from '../../lib/medications';
 import type { UnitSystem } from '../../lib/units';
 import {
-    buildMyDay, isQuiet, nextThing, partOfDay, readTitle,
-    type BookEvent, type BookIntake, type BookPerson, type BookShoppingItem, type DayBookData, type DayItem,
+    buildMyDay, hasPending, isQuiet, NO_PENDING, nextThing, partOfDay, readTitle, withPending,
+    type BookEvent, type BookIntake, type BookPerson, type BookShoppingItem, type DayBookData, type DayItem, type PendingTicks,
 } from '../../lib/dayBook';
 import { firstName, itemName, medicineName, u, type BookWeather, type PageProps } from './shared';
+import { MessagePhoto, PhotoFrame } from './family';
 import TodayPage from './TodayPage';
 import { HealthPage, NightPage, NotesPage, PeoplePage, RadioPage } from './OtherPages';
 import './daybook.css';
@@ -25,6 +27,8 @@ export interface DayBookSettings {
     /** Whose colours the layout wears: OpenCare's own, or the cream paper of the first design. */
     look: 'opencare' | 'paper';
     theme: 'light' | 'dark'; quietStart: string; quietEnd: string; canCall: boolean;
+    /** Family photos when the tablet has not been touched for a while. */
+    photoFrame: boolean;
 }
 
 interface DayBookProps {
@@ -42,6 +46,7 @@ interface DayBookProps {
     onReminderShown: () => void;
     helpBusy: boolean;
     onHelp: () => void;
+    onOk: () => void;
     onTalk: () => void;
     onVisitor: () => void;
     onEmergency: () => void;
@@ -61,7 +66,10 @@ const ASK_AGAIN_MS = 15 * 60_000;
 const FAMILY_TAPS = 5;
 const FAMILY_TAPS_MS = 3_000;
 const ACK_KEY = 'opencare.dayBookAcknowledged';
-const EMPTY: DayBookData = { routine: [], upcoming: [], allergies: [], medicines: [], vitals: [], notes: [], shopping: [], people: [] };
+const FRAME_AFTER_MS = 5 * 60_000;
+const PENDING_KEY = 'opencare.dayBookPending';
+const ALIVE_EVERY_MS = 30 * 60_000;
+const EMPTY: DayBookData = { checkin: null, messages: [], photos: [], routine: [], upcoming: [], allergies: [], medicines: [], vitals: [], notes: [], shopping: [], people: [] };
 
 const loadAcknowledged = (): string[] => {
     try {
@@ -70,6 +78,20 @@ const loadAcknowledged = (): string[] => {
     } catch {
         return [];
     }
+};
+
+const loadPending = (): PendingTicks => {
+    try {
+        const value = JSON.parse(localStorage.getItem(PENDING_KEY) ?? 'null') as Partial<PendingTicks> | null;
+        return getQueueSize() > 0 && value?.intakes && value.routine ? { intakes: value.intakes, routine: value.routine } : NO_PENDING;
+    } catch {
+        return NO_PENDING;
+    }
+};
+/** Local wall-clock time, as the server writes it. */
+const localNow = (): string => {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
 };
 
 const speak = (text: string) => {
@@ -117,6 +139,8 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     useWebSocketUpdates('notes', () => void load());
     useWebSocketUpdates('vitals', () => void load());
     useWebSocketUpdates('contacts', () => void load());
+    useWebSocketUpdates('tablet_messages', () => void load());
+    useWebSocketUpdates('presence', () => void load());
     useWebSocketUpdates('medications', () => void load());
     useEffect(() => {
         const online = () => { setOfflineSince(null); void reload(); };
@@ -127,7 +151,19 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     }, [reload]);
 
     const book = data ?? EMPTY;
-    const items = useMemo(() => buildMyDay(intakes, book.routine, now), [intakes, book.routine, now]);
+    const [pending, setPending] = useState<PendingTicks>(loadPending);
+    useEffect(() => {
+        try { localStorage.setItem(PENDING_KEY, JSON.stringify(pending)); } catch { /* kept until the page reloads */ }
+    }, [pending]);
+    // Sent: from here on the server's own answer counts again.
+    useEffect(() => subscribe((size) => {
+        if (size > 0) return;
+        void Promise.all([reload(), load()]).then(() => setPending((p) => (hasPending(p) ? NO_PENDING : p)));
+    }), [reload, load]);
+    const items = useMemo(() => {
+        const day = withPending(intakes, book.routine, pending);
+        return buildMyDay(day.intakes, day.routine, now);
+    }, [intakes, book.routine, pending, now]);
     const quiet = isQuiet(now, settings.quietStart, settings.quietEnd);
     const waiting = items.find((i) => i.kind === 'pills' && (i.state === 'due' || i.state === 'late'));
     // Bedtime pills are often due in quiet hours: they come before the sleeping page.
@@ -144,9 +180,36 @@ const DayBook: React.FC<DayBookProps> = (props) => {
         try { localStorage.setItem(ACK_KEY, JSON.stringify(next)); } catch { /* it stays quiet until the page reloads */ }
     };
 
+    // A quiet morning: the server asks, and tells the family if nobody answers.
+    const checkin = !message && book.checkin !== null;
+    useEffect(() => { if (checkin) speak(t('daybook:checkin.ask')); }, [checkin, t]);
+    const answerCheckin = (answer: 'fine' | 'not_good') => {
+        void save(() => api.post('/api/kiosk/day-book/checkin', { answer }));
+        say(t(`daybook:checkin.${answer}_reply`));
+    };
+    // Any touch is a sign of life. Said rarely, except while a question is open.
+    const lastAlive = useRef(0);
+    const alive = () => {
+        const at = Date.now();
+        if (at - lastAlive.current < ALIVE_EVERY_MS && !checkin) return;
+        lastAlive.current = at;
+        api.post('/api/kiosk/day-book/alive', {}).catch(() => { lastAlive.current = 0; });
+    };
+
+    // Family words and photos wait for the day, and for pills to be answered first.
+    const letter = !quiet && !message && !card && !checkin ? book.messages[0] ?? null : null;
+    const letterId = letter?.id ?? null;
+    const letterText = letter ? `${t(letter.has_photo ? 'daybook:letter.photo' : 'daybook:letter.title', { name: firstName(letter.author_name) })}. ${letter.content}` : '';
+    useEffect(() => { if (letterId) speak(letterText); }, [letterId, letterText]);
+    const answerLetter = (reply: 'thanks' | 'love' | 'call' | null) => {
+        if (!letter) return;
+        void save(() => api.post(`/api/kiosk/day-book/messages/${letter.id}/seen`, { reply }));
+        if (reply) setSaid(t('daybook:letter.sent', { name: firstName(letter.author_name) }));
+    };
+
     // The dose question comes by itself at its time, never in quiet hours.
     useEffect(() => {
-        if (!waiting || !waiting.due || card || message) return;
+        if (!waiting || !waiting.due || card || message || letter || checkin) return;
         const before = asked.current.get(waiting.key);
         const timeToAsk = now >= waiting.due && !quiet && (!before || (before.times < 2 && now.getTime() - before.at >= ASK_AGAIN_MS));
         if (!reminder && !timeToAsk) return;
@@ -154,7 +217,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
         setCard({ kind: 'dose', key: waiting.key });
         if (reminder) onReminderShown();
         else speak(t('daybook:dose.ask', { name: itemName(t, waiting) }));
-    }, [waiting, card, message, now, quiet, reminder, onReminderShown, t]);
+    }, [waiting, card, message, letter, checkin, now, quiet, reminder, onReminderShown, t]);
 
     // Every page finds its own way back to Today.
     const [touched, setTouched] = useState(0);
@@ -164,12 +227,27 @@ const DayBook: React.FC<DayBookProps> = (props) => {
         return () => clearTimeout(id);
     }, [tab, touched, card, message]);
 
-    /** Saves, then reads the day again. The tick only shows once the server has it. */
-    const save = async <T,>(action: () => Promise<T>): Promise<T | null> => {
+    // Photos when nothing needs the resident. A touch, or anything due, ends them.
+    const [framed, setFramed] = useState(false);
+    const calm = settings.photoFrame && tab === 'today' && !quiet && !waiting && !card && !message && !letter && !checkin && book.photos.length > 0;
+    useEffect(() => {
+        setFramed(false);
+        if (!calm) return;
+        const id = setTimeout(() => setFramed(true), FRAME_AFTER_MS);
+        return () => clearTimeout(id);
+    }, [calm, touched]);
+
+    /** Saves, then reads the day again. Without internet a tick is kept here and sent later. */
+    const save = async <T,>(action: () => Promise<T>, offline?: (p: PendingTicks) => PendingTicks): Promise<T | null> => {
         if (busy) return null;
         setBusy(true);
         try {
             const result = await action();
+            if ((result as { queued?: boolean } | null)?.queued) {
+                if (offline) setPending(offline);
+                say(t('daybook:savedOffline'));
+                return null;
+            }
             await Promise.all([reload(), load()]);
             return result;
         } catch {
@@ -182,7 +260,9 @@ const DayBook: React.FC<DayBookProps> = (props) => {
 
     const onItem = (item: DayItem) => {
         if (item.kind === 'routine') {
-            void save(() => api.put(`/api/kiosk/day-book/routine/${item.routineId}`, { done: item.state !== 'done' }));
+            const done = item.state !== 'done';
+            void save(() => api.put(`/api/kiosk/day-book/routine/${item.routineId}`, { done, ticked_at: Date.now() }),
+                (p) => ({ ...p, routine: { ...p.routine, [item.routineId ?? '']: done ? localNow() : null } }));
             return;
         }
         const kind = item.state === 'done' ? 'undo' : item.state === 'todo' ? 'early' : item.state === 'missed' ? 'missed' : 'dose';
@@ -193,7 +273,9 @@ const DayBook: React.FC<DayBookProps> = (props) => {
         if (!cardItem) return;
         const path = card?.kind === 'undo' ? '/api/kiosk/day-book/intakes/undo' : '/api/kiosk/intakes/confirm';
         const ids = cardItem.intakes.filter((i) => (card?.kind === 'undo' ? i.status === 'taken' : i.status === 'pending')).map((i) => i.id);
-        await save(() => api.post(path, { intake_ids: ids, source: props.source }));
+        const taken = card?.kind !== 'undo';
+        await save(() => api.post(path, { intake_ids: ids, source: props.source, ticked_at: Date.now() }),
+            (p) => ({ ...p, intakes: { ...p.intakes, ...Object.fromEntries(ids.map((id) => [id, taken ? localNow() : null])) } }));
         setCard(null);
     };
 
@@ -220,7 +302,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     const theme = sleeping || (quiet && tab === 'today') ? 'night' : settings.theme;
 
     return (
-        <div className="daybook" data-theme={theme} data-look={settings.look} style={HERO} onPointerDown={() => setTouched((n) => n + 1)}>
+        <div className="daybook" data-theme={theme} data-look={settings.look} style={HERO} onPointerDown={() => { setTouched((n) => n + 1); alive(); }}>
             <main className="db-page">
                 {data === null && offlineSince === null ? <p className="db-empty">{t('daybook:loading')}</p>
                     : sleeping ? <NightPage {...page} />
@@ -255,6 +337,11 @@ const DayBook: React.FC<DayBookProps> = (props) => {
                     {sleeping ? t('daybook:whisper') : t('daybook:talk', { name: t('daybook:assistant') })}
                 </button>
                 <p className="db-say" aria-live="polite"><b>{t('daybook:assistant')}:</b> {strip}</p>
+                {!sleeping && (
+                    <button type="button" className="db-help ok" onClick={props.onOk} disabled={props.helpBusy}>
+                        <ThumbsUp style={u(40)} aria-hidden="true" />{t('daybook:ok')}
+                    </button>
+                )}
                 <button type="button" className="db-help" onClick={props.onHelp} disabled={props.helpBusy}>
                     <Hand style={u(40)} aria-hidden="true" />{t('daybook:help')}
                 </button>
@@ -267,7 +354,30 @@ const DayBook: React.FC<DayBookProps> = (props) => {
                 </Moment>
             )}
 
-            {!message && card?.kind === 'call' && (
+            {checkin && (
+                <Moment calm icon={Hand} title={t('daybook:checkin.title', { name })} heading={t('daybook:checkin.ask')}>
+                    <button type="button" className="db-btn big yes" disabled={busy} onClick={() => answerCheckin('fine')}><Check style={u(44)} strokeWidth={3} aria-hidden="true" />{t('daybook:checkin.fine')}</button>
+                    <button type="button" className="db-btn big" disabled={busy} onClick={() => answerCheckin('not_good')}>{t('daybook:checkin.not_good')}</button>
+                </Moment>
+            )}
+
+            {letter && (
+                <Moment calm icon={letter.has_photo ? ImageIcon : MessageSquare} title={t(letter.has_photo ? 'daybook:letter.photo' : 'daybook:letter.title', { name: firstName(letter.author_name) })}
+                    heading={letter.content} before={letter.has_photo ? <MessagePhoto id={letter.id} /> : undefined} three>
+                    <button type="button" className="db-btn big yes" disabled={busy} onClick={() => answerLetter('thanks')}>{t('daybook:letter.thanks')}</button>
+                    <button type="button" className="db-btn big blue" disabled={busy} onClick={() => answerLetter('call')}>{t('daybook:letter.call')}</button>
+                    <button type="button" className="db-btn big" disabled={busy} onClick={() => answerLetter(null)}>{t('daybook:dose.ok')}</button>
+                </Moment>
+            )}
+
+            {framed && calm && (
+                <PhotoFrame photos={book.photos} now={now} onClose={() => setFramed(false)} next={((): string => {
+                    const next = nextThing(items, events, now);
+                    return next ? t('daybook:say.next', { what: next.item ? itemName(t, next.item) : next.event?.title ?? '', time: formatClock(next.at) }) : '';
+                })()} />
+            )}
+
+            {!message && !checkin && card?.kind === 'call' && (
                 <Moment icon={Phone} title={card.person.name} heading={t('daybook:people.ask', { name: firstName(card.person.name) })}>
                     <a className="db-btn big yes" href={`tel:${(card.person.phone ?? '').replace(/[^\d+*#]/g, '')}`} onClick={() => setCard(null)}>
                         <Phone style={u(44)} aria-hidden="true" />{t('daybook:people.yes', { name: firstName(card.person.name) })}
@@ -276,7 +386,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
                 </Moment>
             )}
 
-            {!message && cardItem && card && card.kind !== 'call' && (
+            {!message && !checkin && cardItem && card && card.kind !== 'call' && (
                 <Moment
                     icon={Bell}
                     title={`${formatClock(cardItem.due)}  ${itemName(t, cardItem)}`}
@@ -314,16 +424,16 @@ const DayBook: React.FC<DayBookProps> = (props) => {
 };
 
 const Moment: React.FC<{
-    icon: typeof Bell; title: string; heading: string; urgent?: boolean; before?: React.ReactNode; text?: string; hint?: string; children: React.ReactNode;
-}> = ({ icon: Icon, title, heading, urgent, before, text, hint, children }) => (
+    icon: typeof Bell; title: string; heading: string; urgent?: boolean; calm?: boolean; three?: boolean; before?: React.ReactNode; text?: string; hint?: string; children: React.ReactNode;
+}> = ({ icon: Icon, title, heading, urgent, calm, three, before, text, hint, children }) => (
     <div className="db-veil" role="alertdialog" aria-modal="true" aria-label={heading}>
-        <div className="db-moment" data-tone={urgent ? 'urgent' : 'now'}>
+        <div className="db-moment" data-tone={urgent ? 'urgent' : calm ? 'calm' : 'now'}>
             <header><Icon style={u(46)} aria-hidden="true" /><span className="db-ellipsis">{title}</span></header>
             <div className="body">
                 {before}
-                <h2>{heading}</h2>
+                {heading && <h2>{heading}</h2>}
                 {text && <p style={{ fontSize: 'calc(32 * var(--u))', marginBottom: 'calc(20 * var(--u))' }}>{text}</p>}
-                <div className={React.Children.count(React.isValidElement<{ children?: React.ReactNode }>(children) && children.type === React.Fragment ? children.props.children : children) > 1 ? 'answers' : 'answers one'}>{children}</div>
+                <div className={three ? 'answers three' : React.Children.count(React.isValidElement<{ children?: React.ReactNode }>(children) && children.type === React.Fragment ? children.props.children : children) > 1 ? 'answers' : 'answers one'}>{children}</div>
                 {hint && <p className="hint">{hint}</p>}
             </div>
         </div>

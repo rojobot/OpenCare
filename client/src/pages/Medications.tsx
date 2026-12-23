@@ -15,6 +15,7 @@ import {
     PlusCircle,
     Package,
 } from 'lucide-react';
+import RefillPanel, { refillState } from '../components/app/RefillPanel';
 import { api } from '../lib/api';
 import { cn } from '../lib/utils';
 import { MEDICATION_FORMS, MEDICATION_UNITS, formatAmount, safeQuantity } from '../lib/medications';
@@ -75,6 +76,10 @@ interface Medication {
     /** Sous ce seuil le stock est signale comme bas ; null = pas d'alerte */
     stock_alert_threshold: number | null;
     stock_updated_at: string | null;
+    refills_left: number | null;
+    prescription_ends: string | null;
+    pharmacy: string | null;
+    last_filled: string | null;
     schedules: MedicationSchedule[];
 }
 
@@ -257,7 +262,7 @@ const emptyRxForm = () => ({
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 const Medications: React.FC = () => {
-    const { t } = useTranslation(['medications', 'common']);
+    const { t } = useTranslation(['medications', 'refill', 'common']);
     const { activeCircle, canWriteContent, canWriteJournal, myRole } = useCircle();
 
     const [intakes, setIntakes] = useState<Intake[]>([]);
@@ -803,9 +808,16 @@ const Medications: React.FC = () => {
     /** Bloc stock d'un traitement : rien du tout tant que le stock n'est pas suivi. */
     const stockLines = (med: Medication) => {
         const remaining = stockNumber(med.stock_quantity);
-        if (remaining === null) return null;
         const daysLeft = stockDaysLeft(med);
         const low = isStockLow(med);
+        const state = refillState(med, daysLeft, low);
+        const refill = (state || med.refills_left !== null) && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                {state && <Badge variant={state === 'no_refills' ? 'danger' : 'warning'}>{t(`refill:state.${state}`)}</Badge>}
+                {med.refills_left !== null && med.refills_left > 0 && <span className="text-micro text-muted-foreground">{t('refill:count', { count: med.refills_left })}</span>}
+            </div>
+        );
+        if (remaining === null) return refill || null;
         return (
             <div className="mt-1.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -816,8 +828,9 @@ const Medications: React.FC = () => {
                                   amount: amountLabel(remaining, stockUnitOf(med), med.form),
                               })}
                     </p>
-                    {low && <Badge variant="warning">{t('medications:stock.low')}</Badge>}
+                    {low && state !== 'refill_soon' && <Badge variant="warning">{t('medications:stock.low')}</Badge>}
                 </div>
+                {refill}
                 {daysLeft !== null && (
                     <p className="mt-0.5 text-micro text-muted-foreground">
                         {t('medications:stock.coverage', { count: daysLeft })}
@@ -1631,6 +1644,7 @@ const Medications: React.FC = () => {
                         </div>
                     </div>
                 </form>
+                {stockMed && <RefillPanel key={stockMed.id} med={stockMed} onSaved={async () => { setStockMed(null); await loadMedications(); }} />}
             </Dialog>
 
             {/* Prescription dialog */}

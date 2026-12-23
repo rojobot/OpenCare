@@ -278,7 +278,8 @@ const Tasks: React.FC = () => {
 
     const renderTaskRow = (task: Task) => {
         const due = task.due_date ? dueDatePart(task.due_date) : null;
-        const isOverdue = Boolean(due && !task.is_completed && due < today);
+        // The resident's routine starts again each day: its date is only when it began.
+        const isOverdue = Boolean(due && !task.is_completed && due < today && task.category !== 'routine');
         const hasRecurrence = Boolean(task.frequency && task.frequency !== 'Une fois');
 
         return (

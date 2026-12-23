@@ -131,13 +131,13 @@ router.get('/', async (req: CircleRequest, res: Response) => {
                 [circleId, includeHealth, NEIGHBOR_HIDDEN_JOURNAL_TYPES]
             ),
             query(
-                `SELECT COUNT(*)::int AS count FROM tasks WHERE circle_id = $1 AND is_completed = false AND ${visible.sql}`,
+                `SELECT COUNT(*)::int AS count FROM tasks WHERE circle_id = $1 AND is_completed = false AND category <> 'routine' AND ${visible.sql}`,
                 [circleId, ...visible.params]
             ),
             query(
                 `SELECT id, title, category, due_date, priority, assigned_to, assigned_role
                  FROM tasks
-                 WHERE circle_id = $1 AND is_completed = false AND ${visible.sql}
+                 WHERE circle_id = $1 AND is_completed = false AND category <> 'routine' AND ${visible.sql}
                  ORDER BY due_date ASC NULLS LAST, created_at DESC
                  LIMIT 5`,
                 [circleId, ...visible.params]

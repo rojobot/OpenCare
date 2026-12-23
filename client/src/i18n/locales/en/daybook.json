@@ -198,6 +198,29 @@
     "to": "To",
     "onePage": "One page (OpenCare)",
     "look": "Look",
-    "paper": "Paper"
+    "paper": "Paper",
+    "photoFrame": "Show family photos when idle",
+    "photoFrameHint": "After 5 minutes without a touch, photos sent to this tablet fill the screen. The time stays in view."
+  },
+  "ok": "All is well",
+  "savedOffline": "No internet just now. I have kept that and will send it later.",
+  "letter": {
+    "title": "A message from {{name}}",
+    "photo": "A photo from {{name}}",
+    "thanks": "Thank you",
+    "call": "Please call me",
+    "sent": "I've told {{name}}."
+  },
+  "frame": {
+    "from": "From {{name}}",
+    "close": "Back to today"
+  },
+  "checkin": {
+    "title": "Good morning, {{name}}",
+    "ask": "Are you all right?",
+    "fine": "Yes, I'm fine",
+    "not_good": "Not so good",
+    "fine_reply": "I'm glad. Have a good day.",
+    "not_good_reply": "I've told your family. If you need help now, touch the red button."
   }
 }

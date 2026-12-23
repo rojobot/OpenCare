@@ -13,7 +13,7 @@
 export type CompanionLang = 'fr' | 'en' | 'es' | 'de' | 'de-CH';
 const textLang = (lang: CompanionLang) => lang === 'de-CH' ? 'de' : lang;
 
-export type CompanionIntent = 'help' | 'medications' | 'visitors' | 'appointments' | 'datetime' | 'contacts' | 'weather';
+export type CompanionIntent = 'help' | 'scam' | 'medications' | 'visitors' | 'appointments' | 'datetime' | 'contacts' | 'weather';
 
 export interface FactsIntake {
     medication_name: string;
@@ -60,6 +60,9 @@ export const normalizeText = (text: string): string =>
 // repondre medicaments a "Est-ce que Tomás vient aujourd'hui ?".
 const PATTERNS: Array<[CompanionIntent, RegExp]> = [
     ['help', /\b(au secours|besoin d aide|aidez(-| )moi|aide(-| )moi|urgence|appelle (ma|la) famille|previens (ma|la) famille|help me|i need help|emergency|call (my|the) family|necesito ayuda|ayudame|socorro|auxilio|emergencia|urgencia|llama a (mi|la) familia|avisa a (mi|la) familia|ich brauche hilfe|hilfe bitte|hilf mir|notfall|ruf meine familie an)\b/],
+    // Money, cards or passwords asked for by phone, letter or e-mail. Before the rest:
+    // "the doctor wants my bank details" is not a question about the doctor.
+    ['scam', /\b(gift cards?|bank (details|account|card)|(credit|debit) card|card number|password|pin (code|number)|social insurance number|wire transfer|send (them |him |her )?money|asking for money|wants? money|scam|bitcoin|cartes? cadeaux?|coordonnees bancaires|compte bancaire|carte (bancaire|de credit)|numero de carte|mot de passe|virement|demandent? de l argent|veut de l argent|envoyer de l argent|arnaque|tarjetas? regalo|datos bancarios|cuenta bancaria|tarjeta de credito|contrasena|transferencia|pide dinero|estafa|geschenkkarten?|bankdaten|bankkonto|kreditkarte|passwort|uberweisung|geld (uberweisen|schicken)|betrug)\b/],
     ['medications', /\b(medicaments?|cachets?|comprimes?|gelules?|pilules?|pilulier|traitement|dois(-| )je prendre|dois prendre|faut prendre|quoi prendre|a prendre|prendre (mes|ce|quoi|quelque chose)|prises?|medications?|medicines?|pills?|tablets?|(should|do|must) i take|what (do|should) i take|my treatment|next dose|medicamentos?|medicinas?|pastillas?|comprimidos?|capsulas?|tratamiento|tengo que tomar|debo tomar|hay que tomar|que tomo|mis tomas|proxima toma|siguiente toma|dosis|medikamente?|tabletten?|kapseln?|was muss ich nehmen|was soll ich nehmen|nachste einnahme)\b/],
     ['visitors', /\b(qui vient|qui passe|qui va venir|qui doit venir|qui est venu|qui est la|qui est passe|qui est chez moi|visites?|visiteurs?|infirmier|infirmiere|aide a domicile|aide(-| )menagere|who is coming|who comes|who came|who is here|who visited|who is visiting|visitors?|visits?|the nurse|home aide|home help|quien viene|quien va a venir|quien vino|quien ha venido|quien esta aqui|quien esta en casa|visitas?|visitantes?|enfermer[oa]|auxiliar|wer kommt|wer war da|wer ist da|besuche?|pflegefachperson|haushaltshilfe)\b/],
     ['appointments', /\b(rendez(-| )vous|rdv|docteur|medecin|dentiste|kine|kinesitherapeute|specialiste|hopital|consultation|agenda|programme|prevu aujourd hui|appointments?|doctor|dentist|physio|hospital|schedule|what is planned|planned today|citas?|medic[oa]|doctora|fisio|fisioterapeuta|especialista|consulta|que tengo hoy|que hay hoy|termine?|arzttermin|zahnarzt|physiotherapie|was ist heute geplant)\b/],
@@ -301,6 +304,19 @@ export function answerHelp(lang: CompanionLang): string {
     });
 }
 
+/** Said by somebody who has already paid or handed something over: the family must know now. */
+const PAID = /\b(i (have )?(already )?(paid|sent|gave|bought)|j ai (deja )?(paye|envoye|donne|achete)|(ya )?(he )?(pagado|pague|enviado|envie|di)|ich habe .*(bezahlt|uberwiesen|geschickt|gegeben))\b/;
+export const hasPaid = (text: string): boolean => PAID.test(normalizeText(text));
+
+export function answerScam(lang: CompanionLang): string {
+    return pick(lang, {
+        fr: "Ne paie rien et ne donne aucun numéro, aucun mot de passe. Raccroche si quelqu'un insiste. Parles-en d'abord à ta famille. Une vraie banque ne demande jamais cela.",
+        en: "Please don't pay anything, and don't give any numbers or passwords. If someone is pushing you, hang up. Talk to your family first. A real bank never asks for this.",
+        es: 'No pagues nada y no des ningún número ni contraseña. Si alguien insiste, cuelga. Habla primero con tu familia. Un banco de verdad nunca pide esto.',
+        de: 'Bitte bezahlen Sie nichts und geben Sie keine Nummern oder Passwörter weiter. Wenn jemand drängt, legen Sie auf. Sprechen Sie zuerst mit Ihrer Familie. Eine echte Bank fragt nie danach.',
+    });
+}
+
 export function distressHint(lang: CompanionLang): string {
     return pick(lang, {
         fr: " Si tu ne te sens pas bien, appuie sur le bouton rouge « J'ai besoin d'aide ».",
@@ -323,6 +339,7 @@ export function capabilitiesReply(lang: CompanionLang): string {
 export function answerIntent(intent: CompanionIntent, facts: CompanionFactsInput, lang: CompanionLang, now: Date = new Date()): string {
     switch (intent) {
         case 'help': return answerHelp(lang);
+        case 'scam': return answerScam(lang);
         case 'medications': return answerMedications(facts, lang);
         case 'visitors': return answerVisitors(facts, lang);
         case 'appointments': return answerAppointments(facts, lang);

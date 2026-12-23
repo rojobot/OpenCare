@@ -1,0 +1,18 @@
+{
+  "title": "Envoyer sur la tablette",
+  "intro": "Quelques mots ou une photo, affichés et lus sur l'écran de la personne. Les messages du cercle ci-dessous n'y apparaissent jamais.",
+  "placeholder": "On a fait un bonhomme de neige ! On t'embrasse.",
+  "addPhoto": "Ajouter une photo",
+  "removePhoto": "Retirer la photo",
+  "send": "Envoyer",
+  "photo": "photo",
+  "delete": "Supprimer",
+  "waiting": "Pas encore vu",
+  "seen": "Vu le {{date}} à {{time}}",
+  "replied": "Réponse : {{reply}}",
+  "replies": {
+    "thanks": "Merci",
+    "love": "Je pense à toi",
+    "call": "Appelle-moi"
+  }
+}
