@@ -39,6 +39,6 @@ describe('small rules', () => {
         expect(parseTimeOfDay('')).toBeNull();
         expect(parseTimeOfDay('25:00')).toBeUndefined();
         expect(splitAllergies('Penicillin, sticking plasters\n')).toEqual(['Penicillin', 'sticking plasters']);
-        expect(dayBookSettings({ style: 'x', theme: 'dark', canCall: 'yes', quietStart: '22:00', quietEnd: 'late', admin: true })).toEqual({ theme: 'dark', quietStart: '22:00' });
+        expect(dayBookSettings({ style: 'x', look: 'paper', theme: 'dark', canCall: 'yes', quietStart: '22:00', quietEnd: 'late', admin: true })).toEqual({ look: 'paper', theme: 'dark', quietStart: '22:00' });
     });
 });

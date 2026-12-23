@@ -122,6 +122,7 @@ const normalizeSettings = (raw: Partial<KioskSettings> | null | undefined): Kios
     const scale = Number(raw?.fontScale);
     return {
         style: raw?.style === 'classic' ? 'classic' : 'daybook',
+        look: raw?.look === 'paper' ? 'paper' : 'opencare',
         theme: raw?.theme === 'dark' ? 'dark' : 'light',
         canCall: raw?.canCall === true,
         quietStart: TIME_RE.test(raw?.quietStart ?? '') ? raw!.quietStart! : '21:00',
@@ -1132,9 +1133,11 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
                         {!isPhone && (
                             <div className="mb-6 space-y-4">
                                 <SettingChoice label={t('daybook:settings.title')} value={settings.style} onChange={(style) => updateSettings({ style })}
-                                    options={[['daybook', t('daybook:settings.daybook')], ['classic', t('daybook:settings.classic')]]} />
+                                    options={[['daybook', t('daybook:settings.daybook')], ['classic', t('daybook:settings.onePage')]]} />
                                 {dayBook && (
                                     <>
+                                        <SettingChoice label={t('daybook:settings.look')} value={settings.look} onChange={(look) => updateSettings({ look })}
+                                            options={[['opencare', t('daybook:settings.classic')], ['paper', t('daybook:settings.paper')]]} />
                                         <SettingChoice label={t('daybook:settings.theme')} value={settings.theme} onChange={(theme) => updateSettings({ theme })}
                                             options={[['light', t('daybook:settings.light')], ['dark', t('daybook:settings.dark')]]} />
                                         <label className="flex items-start gap-3" style={{ fontSize: 18 }}>

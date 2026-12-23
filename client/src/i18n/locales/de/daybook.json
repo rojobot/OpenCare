@@ -185,8 +185,8 @@
     "sleep": "Ruhezeit bis {{time}}. Schlafen Sie gut, {{name}}."
   },
   "settings": {
-    "title": "Bildschirmstil",
-    "daybook": "Tagebuch",
+    "title": "Aufteilung",
+    "daybook": "Fünf Seiten (Tagebuch)",
     "classic": "OpenCare",
     "theme": "Farben am Tag",
     "light": "Hell",
@@ -195,6 +195,9 @@
     "canCallHint": "Ein: ein Knopf Anrufen, der zuerst nachfragt. Aus: die Nummern werden zum Wählen am Telefon gezeigt.",
     "quiet": "Ruhezeit (Nachtseite)",
     "from": "Von",
-    "to": "Bis"
+    "to": "Bis",
+    "onePage": "Eine Seite (OpenCare)",
+    "look": "Aussehen",
+    "paper": "Papier"
   }
 }

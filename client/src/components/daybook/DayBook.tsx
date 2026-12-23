@@ -21,7 +21,11 @@ import './daybook.css';
  * knows (pages/Kiosk.tsx loads it); its own data comes from /api/kiosk/day-book.
  */
 
-export interface DayBookSettings { theme: 'light' | 'dark'; quietStart: string; quietEnd: string; canCall: boolean }
+export interface DayBookSettings {
+    /** Whose colours the layout wears: OpenCare's own, or the cream paper of the first design. */
+    look: 'opencare' | 'paper';
+    theme: 'light' | 'dark'; quietStart: string; quietEnd: string; canCall: boolean;
+}
 
 interface DayBookProps {
     now: Date;
@@ -51,6 +55,7 @@ const TABS: { id: Tab; icon: typeof Sun }[] = [
 ];
 type Card = { kind: 'dose' | 'undo' | 'early' | 'missed'; key: string } | { kind: 'call'; person: BookPerson };
 
+const HERO = { '--hero': `url("${import.meta.env.BASE_URL}kiosk/hero.jpg")` } as React.CSSProperties;
 const BACK_TO_TODAY_MS = 2 * 60_000;
 const ASK_AGAIN_MS = 15 * 60_000;
 const FAMILY_TAPS = 5;
@@ -215,7 +220,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     const theme = sleeping || (quiet && tab === 'today') ? 'night' : settings.theme;
 
     return (
-        <div className="daybook" data-theme={theme} onPointerDown={() => setTouched((n) => n + 1)}>
+        <div className="daybook" data-theme={theme} data-look={settings.look} style={HERO} onPointerDown={() => setTouched((n) => n + 1)}>
             <main className="db-page">
                 {data === null && offlineSince === null ? <p className="db-empty">{t('daybook:loading')}</p>
                     : sleeping ? <NightPage {...page} />

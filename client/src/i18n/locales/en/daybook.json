@@ -185,8 +185,8 @@
     "sleep": "Quiet hours until {{time}}. Sleep well, {{name}}."
   },
   "settings": {
-    "title": "Screen style",
-    "daybook": "Day Book",
+    "title": "Layout",
+    "daybook": "Five tabs (Day Book)",
     "classic": "OpenCare",
     "theme": "Colours in the day",
     "light": "Light",
@@ -195,6 +195,9 @@
     "canCallHint": "On: a Phone button that asks first. Off: the numbers are shown, to dial on a phone.",
     "quiet": "Quiet hours (night page)",
     "from": "From",
-    "to": "To"
+    "to": "To",
+    "onePage": "One page (OpenCare)",
+    "look": "Look",
+    "paper": "Paper"
   }
 }

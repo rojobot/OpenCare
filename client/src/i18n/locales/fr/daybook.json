@@ -185,8 +185,8 @@
     "sleep": "Heures calmes jusqu'à {{time}}. Dormez bien, {{name}}."
   },
   "settings": {
-    "title": "Style de l'écran",
-    "daybook": "Journal",
+    "title": "Disposition",
+    "daybook": "Cinq onglets (Journal)",
     "classic": "OpenCare",
     "theme": "Couleurs le jour",
     "light": "Clair",
@@ -195,6 +195,9 @@
     "canCallHint": "Oui : un bouton Appeler qui demande d'abord. Non : les numéros s'affichent, à composer sur un téléphone.",
     "quiet": "Heures calmes (page de nuit)",
     "from": "De",
-    "to": "À"
+    "to": "À",
+    "onePage": "Une seule page (OpenCare)",
+    "look": "Apparence",
+    "paper": "Papier"
   }
 }

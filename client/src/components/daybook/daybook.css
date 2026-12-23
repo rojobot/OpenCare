@@ -197,3 +197,41 @@
     .db-veil { bottom: calc(228 * var(--u)); }
     .db-moment { width: calc(740 * var(--u)); }
 }
+
+/*
+ * OpenCare look: the same layout in the colours, type and buttons of the rest of
+ * OpenCare (pages/Kiosk.tsx). The night page keeps its dim, warm colours in both looks.
+ */
+.daybook[data-look="opencare"] { font-family: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif; }
+.daybook[data-look="opencare"][data-theme="light"] {
+    --desk: #F5F7FB; --page: #F5F7FB; --card: #FFFFFF; --tab: #FFFFFF; --soft: #E8EEFC;
+    --edge: #D5DBE6; --tab-edge: #D5DBE6; --rule: #D5DBE6; --ink: #1D2433; --quiet: #4D5665; --title: #1A3A9E;
+    --amber: #FDF3E7; --amber-edge: #B9772A; --amber-ink: #7A4A12;
+    --green: #E6F4EA; --green-edge: #1F7A3A; --green-ink: #175C2B; --yes: #1F7A3A;
+    --red: #FDECEC; --red-edge: #D63B3B; --red-ink: #9E2A2A; --help: #CF3535;
+    --blue: #1F4FD1; --strip: #FFFFFF; --strip-ink: #1D2433; --yellow: #1A3A9E; --mic: #1F4FD1; --mic-ink: #FFFFFF;
+}
+.daybook[data-look="opencare"][data-theme="dark"] {
+    --desk: #0F1524; --page: #0F1524; --card: #1A2236; --tab: #1A2236; --soft: #24304C;
+    --edge: #46526E; --tab-edge: #46526E; --rule: #313C55; --ink: #EEF1F7; --quiet: #C3CAD8; --title: #A9C0FF;
+    --blue: #3D6BE8; --blue-ink: #FFFFFF; --strip: #1A2236; --strip-ink: #EEF1F7; --yellow: #A9C0FF; --mic: #3D6BE8; --mic-ink: #FFFFFF;
+}
+.daybook[data-look="opencare"]:not([data-theme="night"]) .db-page { border-color: transparent; }
+.daybook[data-look="opencare"]:not([data-theme="night"]) .db-rail { padding-left: calc(4 * var(--u)); }
+.daybook[data-look="opencare"]:not([data-theme="night"]) .db-tab { border: calc(2 * var(--u)) solid var(--tab-edge); border-radius: calc(18 * var(--u)); margin: 0; color: var(--title); }
+.daybook[data-look="opencare"]:not([data-theme="night"]) .db-tab[aria-current="page"] { background: var(--blue); border-color: var(--blue); color: var(--blue-ink); }
+.daybook[data-look="opencare"]:not([data-theme="night"]) .db-tab[aria-current="page"]::after { display: none; }
+.daybook[data-look="opencare"]:not([data-theme="night"]) .db-strip { border-color: var(--edge); }
+.daybook[data-look="opencare"] .db-mic, .daybook[data-look="opencare"] .db-help { border-radius: calc(18 * var(--u)); }
+.daybook[data-look="opencare"]:not([data-theme="night"]) .db-help { border-color: var(--help); }
+.daybook[data-look="opencare"] .db-card, .daybook[data-look="opencare"] .db-btn, .daybook[data-look="opencare"] .db-check { border-width: calc(2 * var(--u)); }
+.daybook[data-look="opencare"] .db-btn:not(.blue):not(.yes) { border-color: var(--edge); }
+.daybook[data-look="opencare"]:not([data-theme="night"]) :is(.db-day, .db-title h1, .db-list-title) { color: var(--title); }
+.daybook[data-look="opencare"] .db-box { border-color: var(--quiet); border-width: calc(3 * var(--u)); }
+.daybook[data-look="opencare"] .db-check[data-state="done"] .db-box { border-color: var(--green-edge); }
+/* The flower banner, faded to white under the day so that it stays easy to read. */
+.daybook[data-look="opencare"][data-theme="light"] .db-orient { margin: calc(-8 * var(--u)) calc(-16 * var(--u)) 0; padding: calc(16 * var(--u)) calc(20 * var(--u)) calc(12 * var(--u)); border: 0; border-radius: calc(24 * var(--u)); background: linear-gradient(to right, rgba(255, 255, 255, .97) 42%, rgba(255, 255, 255, .25) 72%, rgba(255, 255, 255, 0)), var(--hero) center / cover no-repeat, var(--soft); }
+.daybook[data-look="opencare"][data-theme="light"] .db-day { font-style: italic; }
+.daybook[data-look="opencare"][data-theme="light"] .db-weather { height: fit-content; padding: calc(10 * var(--u)) calc(18 * var(--u)); border-radius: calc(18 * var(--u)); background: rgba(255, 255, 255, .94); }
+.daybook[data-look="opencare"][data-theme="light"] .db-date { color: var(--ink); }
+.daybook[data-look="opencare"] .db-veil { background: rgba(29, 36, 51, .6); }

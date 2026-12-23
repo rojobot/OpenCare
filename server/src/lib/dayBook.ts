@@ -24,6 +24,7 @@ export function parseTimeOfDay(value: unknown): string | null | undefined {
 export function dayBookSettings(body: Record<string, unknown>): Record<string, unknown> {
     const patch: Record<string, unknown> = {};
     if (body.style === 'daybook' || body.style === 'classic') patch.style = body.style;
+    if (body.look === 'opencare' || body.look === 'paper') patch.look = body.look;
     if (body.theme === 'light' || body.theme === 'dark') patch.theme = body.theme;
     if (typeof body.canCall === 'boolean') patch.canCall = body.canCall;
     for (const key of ['quietStart', 'quietEnd'] as const) {

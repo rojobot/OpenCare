@@ -18,7 +18,7 @@ New tables: `user_identities`, `oauth_flows`, `oauth_handoffs`, `household_accou
 
 ## Day Book tablet screens
 
-The tablet (`/kiosk`) opens in a new style called Day Book. OpenCare's own style is still there: choose it under Display settings. A paired phone always uses OpenCare's style.
+The tablet (`/kiosk`) opens in a new layout called Day Book, in OpenCare's own colours, font, flower banner and buttons. Under Display settings you can choose the cream "Paper" look instead, or go back to OpenCare's one-page layout. A paired phone always uses OpenCare's layout.
 
 - **Five tabs:** Today, People, Health, Notes (with the shopping list) and Radio, which only says "Coming soon". No scrolling: long lists have a More button.
 - **Always on screen:** "I need help" and "Talk to Rex". Rex opens OpenCare's "Ask me" page. There is no wake word yet.
