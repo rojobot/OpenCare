@@ -293,6 +293,7 @@
   },
   "rex": {
     "listening": "J'écoute",
+    "stopped": "Je n'écoute plus",
     "thinking": "Un instant",
     "answer": "Rex",
     "heard": "Vous avez dit :",
@@ -301,6 +302,8 @@
     "yes": "Oui",
     "no": "Non",
     "again": "Redemander",
+    "touch": "Touchez pour parler",
+    "nothing": "Je n'ai rien entendu.",
     "type": "Écrire",
     "close": "Fermer",
     "orSay": "ou dites « Rex »",

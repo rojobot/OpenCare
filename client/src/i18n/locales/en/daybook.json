@@ -293,6 +293,7 @@
   },
   "rex": {
     "listening": "I'm listening",
+    "stopped": "I've stopped listening",
     "thinking": "One moment",
     "answer": "Rex",
     "heard": "You said:",
@@ -301,6 +302,8 @@
     "yes": "Yes",
     "no": "No",
     "again": "Ask again",
+    "touch": "Touch to talk",
+    "nothing": "I didn't hear anything.",
     "type": "Type instead",
     "close": "Close",
     "orSay": "or say \"Rex\"",

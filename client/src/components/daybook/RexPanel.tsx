@@ -16,14 +16,16 @@ const CallButton: React.FC<{ call: RexCall; onClick: () => void }> = ({ call, on
 export const RexPanel: React.FC<{ state: RexState; canCall: boolean; onSay: (text: string) => void; onTalk: () => void; onType: () => void; onClose: () => void }> =
     ({ state, canCall, onSay, onTalk, onType, onClose }) => {
         const { t } = useTranslation('daybook');
-        const { phase, heard, reply, pending, call } = state;
+        const { phase, heard, reply, pending, call, ears } = state;
+        const listening = phase === 'listening' || (phase === 'answer' && ears === 'open');
+        const stopped = phase === 'answer' && ears === 'shut';
         const words = phase === 'answer' ? reply : phase === 'listening' ? t('daybook:rex.go') : t(phase === 'loading' ? 'daybook:rex.loading' : 'daybook:rex.think');
         return (
             <div className="db-veil" role="dialog" aria-modal="true" aria-label={t('daybook:assistant')}>
-                <div className="db-moment db-rex" data-tone="calm" data-phase={phase}>
+                <div className="db-moment db-rex" data-tone="calm" data-ears={listening ? 'open' : undefined}>
                     <header>
                         <Mic style={u(46)} aria-hidden="true" />
-                        <span>{t(`daybook:rex.${phase === 'listening' ? 'listening' : phase === 'answer' ? 'answer' : 'thinking'}`)}</span>
+                        <span role="status">{t(`daybook:rex.${listening ? 'listening' : stopped ? 'stopped' : phase === 'answer' ? 'answer' : 'thinking'}`)}</span>
                         <button type="button" className="db-x" onClick={onClose} aria-label={t('daybook:rex.close')}><X style={u(44)} strokeWidth={3} aria-hidden="true" /></button>
                     </header>
                     <div className="body">
@@ -38,7 +40,7 @@ export const RexPanel: React.FC<{ state: RexState; canCall: boolean; onSay: (tex
                             <div className="answers">
                                 {call && canCall && phase === 'answer'
                                     ? <CallButton call={call} onClick={onClose} />
-                                    : <button type="button" className="db-btn big blue" disabled={phase !== 'answer'} onClick={onTalk}><Mic style={u(44)} aria-hidden="true" />{t('daybook:rex.again')}</button>}
+                                    : <button type="button" className="db-btn big blue" disabled={phase !== 'answer'} onClick={onTalk}><Mic style={u(44)} aria-hidden="true" />{t(stopped ? 'daybook:rex.touch' : 'daybook:rex.again')}</button>}
                                 <button type="button" className="db-btn big" onClick={onType}><Keyboard style={u(44)} aria-hidden="true" />{t('daybook:rex.type')}</button>
                             </div>
                         )}

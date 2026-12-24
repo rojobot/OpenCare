@@ -314,8 +314,8 @@
 .db-rex header { padding-right: calc(16 * var(--u)); }
 .db-rex header span { flex: 1; }
 .daybook .db-x { width: calc(72 * var(--u)); height: calc(62 * var(--u)); display: flex; align-items: center; justify-content: center; background: transparent; border: 0; }
-.db-rex[data-phase="listening"] { border-color: var(--green-edge); }
-.db-rex[data-phase="listening"] header { background: var(--green-edge); border-color: var(--green-edge); color: var(--green); }
+.db-rex[data-ears="open"] { border-color: var(--green-edge); }
+.db-rex[data-ears="open"] header { background: var(--green-edge); border-color: var(--green-edge); color: var(--green); }
 .db-heard { font-size: calc(28 * var(--u)); color: var(--quiet); overflow-wrap: anywhere; }
 .db-heard b { color: var(--ink); }
 .db-moment h2.long { font-size: calc(34 * var(--u)); line-height: 1.25; }

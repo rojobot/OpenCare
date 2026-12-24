@@ -18,11 +18,16 @@ export interface RexState {
     reply: string;
     pending: string | null;
     call: RexCall | null;
+    /** With an answer on the screen: busy while he speaks, then open for the next sentence, then shut until a touch. */
+    ears: 'busy' | 'open' | 'shut';
 }
-const IDLE: RexState = { phase: 'idle', heard: '', reply: '', pending: null, call: null };
+const IDLE: RexState = { phase: 'idle', heard: '', reply: '', pending: null, call: null, ears: 'busy' };
 
 const ANSWER_MS = 10_000;
-const FOLLOW_UP_MS = 6_000;
+/** Long enough to think of the next question. */
+const FOLLOW_UP_MS = 15_000;
+/** After his name alone. */
+const NAME_MS = 8_000;
 const READ_MS = 12_000;
 const OK_AFTER_HELP_MS = 60_000;
 const RETRY_HELP_MS = 10_000;
@@ -73,6 +78,8 @@ export function useRex(options: RexOptions) {
     /** Raised whenever a conversation starts, ends or is overtaken: a late answer is then dropped. */
     const round = useRef(0);
     const missed = useRef(0);
+    /** Started by a touch, so somebody is there. His name may only have been the television. */
+    const touched = useRef(false);
     const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     /** A question on the screen that takes an answer by voice (a dose, "Are you all right?"). */
     const card = useRef<((text: string) => boolean) | null>(null);
@@ -97,11 +104,13 @@ export function useRex(options: RexOptions) {
     /** Shows and says the answer, then listens for what comes next. */
     const answer = useCallback(async (words: Answer, silent = false) => {
         const mine = round.current;
-        setState((s) => ({ ...s, phase: 'answer', reply: words.reply, pending: words.pending ?? null, call: words.call ?? null }));
+        setState((s) => ({ ...s, phase: 'answer', reply: words.reply, pending: words.pending ?? null, call: words.call ?? null, ears: 'busy' }));
         turns.current = [...turns.current, { role: 'assistant' as const, content: words.reply }].slice(-MAX_TURNS);
         ears.current?.setMode('off');
         if (!silent) await speak(words.reply);
         if (mine !== round.current) return;
+        // The screen says that he listens only when he really does.
+        setState((s) => ({ ...s, ears: hears.current ? 'open' : 'shut' }));
         listen(words.pending ? ANSWER_MS : FOLLOW_UP_MS);
     }, [listen]);
 
@@ -183,17 +192,22 @@ export function useRex(options: RexOptions) {
             return;
         }
         rest();
+        // Never just gone after a touch: the card says that he stopped, and offers another try.
+        const nothing = now.current.phase === 'listening';
+        const stay = !nothing || touched.current;
+        setState((s) => ({ ...s, phase: 'answer', ears: 'shut', reply: nothing ? t('daybook:rex.nothing') : s.reply }));
         const mine = round.current;
-        closing.current = setTimeout(() => { if (mine === round.current) close(); }, now.current.phase === 'answer' ? READ_MS : 0);
-    }, [answer, close, handle, rest]);
+        closing.current = setTimeout(() => { if (mine === round.current) close(); }, stay ? READ_MS : 0);
+    }, [answer, close, handle, rest, t]);
 
     /** The Talk button, or his name said alone. */
-    const talk = useCallback((whisper = false) => {
+    const talk = useCallback((whisper = false, byTouch = true) => {
         round.current += 1;
         clearTimeout(closing.current);
         hush();
         card.current = null;
         missed.current = 0;
+        touched.current = byTouch;
         setManner({ volume: whisper ? 0.35 : 1 });
         if (!hears.current) {
             start.current = { whisper };
@@ -204,7 +218,7 @@ export function useRex(options: RexOptions) {
         }
         setState({ ...IDLE, phase: 'listening' });
         beep();
-        listen(8000);
+        listen(byTouch ? FOLLOW_UP_MS : NAME_MS);
     }, [close, listen]);
 
     const onText = useCallback((text: string) => {
@@ -233,7 +247,7 @@ export function useRex(options: RexOptions) {
         let retry: ReturnType<typeof setTimeout> | undefined;
         const begin = () => {
             const mine = new Ears({
-                onName: (words) => { if (words) { void events.current.handle(words, true, true); } else events.current.talk(); },
+                onName: (words) => { if (words) { void events.current.handle(words, true, true); } else events.current.talk(false, false); },
                 onHelp: () => { if (!inEmergency.current) void events.current.raise(latest.current.night ? 'night' : 'voice'); },
                 onText: (text) => events.current.onText(text),
                 onPartial: (text) => setState((s) => (s.phase === 'listening' || s.phase === 'answer' ? { ...s, heard: text } : s)),
@@ -243,6 +257,7 @@ export function useRex(options: RexOptions) {
                     setProblem(why);
                     setReady(false);
                     hears.current = false;
+                    setState((s) => (s.ears === 'open' ? { ...s, ears: 'shut' } : s));
                     if (start.current) {
                         start.current = null;
                         setState({ ...IDLE, phase: 'answer', reply: t(why === 'denied' ? 'daybook:rex.denied' : 'daybook:rex.cannotHear') });
