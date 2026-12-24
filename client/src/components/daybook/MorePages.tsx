@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, ListChecks, UserRound, Volume2 } from 'lucide-react';
 import { formatClock } from '../../i18n/format';
 import { packPages, readTitle, type BookEvent, type BookList } from '../../lib/dayBook';
-import { dayMonth, dayName, firstName, PageHead, sameDay, u, usePages, useUpright, weekday, type PageProps } from './shared';
+import { dayMonth, dayName, firstName, PageHead, sameDay, u, usePages, useUpright, weekday, Who, type PageProps } from './shared';
 
 /** How many lines a text takes once it has wrapped: words here are never cut short. */
 const lines = (text: string, perLine: number): number => (text ? Math.ceil(text.length / perLine) : 0);
@@ -45,14 +45,14 @@ export const ComingUpPage: React.FC<PageProps & { events: BookEvent[]; onBack: (
                 <button type="button" className="db-btn" onClick={props.onBack}><ChevronLeft style={u(36)} aria-hidden="true" />{t('daybook:tabs.today')}</button>
                 <h1>{t('daybook:coming.title')}</h1>
                 <p />
-                {coming.length > 0 && <Read onClick={() => props.say(shown.map((e) => `${day(e)}, ${formatClock(e.start_time)}: ${[e.title, extra(e)].filter(Boolean).join(', ')}.`).join(' '))} />}
+                {coming.length > 0 && <Read onClick={() => props.say(shown.map((e) => `${day(e)}, ${formatClock(e.start_time)}: ${[e.who ? `${e.who.name}, ${e.title}` : e.title, extra(e)].filter(Boolean).join(', ')}.`).join(' '))} />}
             </div>
             <div className="db-long">
                 {coming.length === 0 && <p className="db-empty">{t('daybook:coming.none')}</p>}
                 {shown.map((e, i) => (
                     <React.Fragment key={`${e.id}-${e.start_time}`}>
                         {(i === 0 || day(shown[i - 1]) !== day(e)) && <h2>{day(e)}</h2>}
-                        <div className="db-line"><strong>{formatClock(e.start_time)}</strong><div><b>{e.title}</b>{extra(e) && <span>{extra(e)}</span>}</div></div>
+                        <div className="db-line"><strong>{formatClock(e.start_time)}</strong><div><b><Who who={e.who} />{e.title}</b>{extra(e) && <span>{extra(e)}</span>}</div></div>
                     </React.Fragment>
                 ))}
             </div>

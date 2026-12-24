@@ -20,6 +20,12 @@ import type { TodayIntake, TodaySnapshot } from './todaySnapshot';
  */
 export interface RexTurn {
     circleId: string;
+    /** Everybody a call for help may be for: both people of a shared tablet, unless one was named. */
+    helpFor?: string[];
+    /** The tablet's name, for a call for help. */
+    place?: string | null;
+    /** A tablet where visitors look on: no medicines, allergies or lists are read out. */
+    hideHealth?: boolean;
     /** Whose screen: a question asked on one tablet is not answered on another. */
     screen: string;
     text: string;
@@ -89,7 +95,7 @@ export async function rexTurn(turn: RexTurn): Promise<RexReply | null> {
 
     if (isEmergency(text)) {
         waiting.delete(key);
-        await sendHelp({ circleId, source: turn.source, sender: turn.sender, lang, how: turn.voice ? 'voice' : 'button', reason: saysWhy(text) ? cleanReason(text) : null });
+        await sendHelp({ circles: turn.helpFor ?? [circleId], place: turn.place, source: turn.source, sender: turn.sender, lang, how: turn.voice ? 'voice' : 'button', reason: saysWhy(text) ? cleanReason(text) : null });
         return { reply: await emergencyText(circleId, lang), emergency: true };
     }
 
@@ -105,6 +111,7 @@ export async function rexTurn(turn: RexTurn): Promise<RexReply | null> {
         return { reply: say({ en: "I'm not sure what that was for. Please ask me again.", fr: 'Je ne sais pas à quoi vous répondez. Redemandez-moi.', es: 'No sé a qué se refiere. Pregúnteme otra vez.', de: 'Ich weiß nicht, worauf Sie antworten. Fragen Sie mich bitte noch einmal.' }) };
     }
     if (!command) return null;
+    if (turn.hideHealth && (command.kind === 'medicine' || command.kind === 'allergies' || command.kind === 'list')) return { reply: healthHidden(lang) };
 
     const ask = (reply: string, run: () => Promise<RexReply>): RexReply => {
         const id = crypto.randomUUID();
@@ -113,6 +120,15 @@ export async function rexTurn(turn: RexTurn): Promise<RexReply | null> {
     };
     return perform(command, turn, say, ask, key);
 }
+
+export const healthHidden = (lang: Lang): string => pick(lang, {
+    en: "I don't talk about health on this tablet. Please ask me on another one, or ask your family.", fr: "Je ne parle pas de santé sur cette tablette. Demandez-moi sur une autre, ou demandez à votre famille.",
+    es: 'En esta tableta no hablo de salud. Pregúnteme en otra, o pregunte a su familia.', de: 'Auf diesem Tablet spreche ich nicht über Gesundheit. Fragen Sie mich auf einem anderen oder fragen Sie Ihre Familie.',
+});
+
+/** Which person a waiting question belongs to, on a tablet with two. */
+export const whoseQuestion = (circles: string[], screen: string, pending: string): string | null =>
+    circles.find((id) => waiting.get(`${id}:${screen}`)?.id === pending) ?? null;
 
 export async function emergencyText(circleId: string, lang: Lang): Promise<string> {
     const { emergency_numbers: numbers } = await getPublicSettings(circleId);
@@ -147,7 +163,7 @@ async function perform(command: RexCommand, turn: RexTurn, say: Say, ask: (reply
             de: 'Fragen Sie nach Ihrem Tag, Ihren Tabletten oder wer kommt. Ich kann etwas auf die Einkaufsliste setzen oder Ihrer Familie etwas sagen.',
         }) };
         case 'fine': {
-            const told = await sendSafe(circleId, source, sender, lang);
+            const told = await sendSafe(turn.helpFor ?? [circleId], source, sender, lang);
             return { reply: told
                 ? say({ en: "I'm glad. I've told your family, and they will still check.", fr: "Tant mieux. Je l'ai dit à votre famille, qui prendra quand même des nouvelles.", es: 'Me alegro. Se lo he dicho a su familia, que preguntará de todos modos.', de: 'Das freut mich. Ich habe es Ihrer Familie gesagt, sie fragt trotzdem nach.' })
                 : say({ en: "I'm glad to hear it.", fr: 'Tant mieux.', es: 'Me alegro.', de: 'Das freut mich.' }) };

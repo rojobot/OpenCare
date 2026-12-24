@@ -94,7 +94,17 @@
     "ticked": "Good. I have ticked off: {{name}}.",
     "askLater": "All right. I'll ask you again a little later.",
     "notTicked": "All right. I have not ticked them off.",
-    "unsure": "If you are not sure, please ask your family or your pharmacist before you take them. I have not ticked them off."
+    "unsure": "If you are not sure, please ask your family or your pharmacist before you take them. I have not ticked them off.",
+    "askName": {
+      "morning": "{{name}}, did you take your morning pills?",
+      "midday": "{{name}}, did you take your midday pills?",
+      "evening": "{{name}}, did you take your evening pills?",
+      "bedtime": "{{name}}, did you take your bedtime pills?"
+    },
+    "unclearName": "I didn't catch that. {{name}}, did you take them? Say yes or no, or touch the screen.",
+    "whoSaid": "Who said yes? Please say your name, or touch Yes.",
+    "other": "These are {{name}}'s pills, so I have not ticked them off. {{name}}, did you take them?",
+    "tickedFor": "Good. For {{name}} I have ticked off: {{what}}."
   },
   "with": {
     "with": "with food",
@@ -232,7 +242,9 @@
       "denied": "The browser did not allow the microphone. Allow it in the browser's settings for this page, then try again.",
       "failed": "Listening did not start. Reload the page and try again.",
       "language": "Rex understands spoken English only. Set this screen to English first."
-    }
+    },
+    "hideHealth": "Hide health details",
+    "hideHealthHint": "For a room with visitors. No names of medicines, no readings and no medical appointments. The emergency sheet stays."
   },
   "ok": "All is well",
   "savedOffline": "No internet just now. I have kept that and will send it later.",
@@ -254,7 +266,9 @@
     "not_good": "Not so good",
     "fine_reply": "I'm glad. Have a good day.",
     "not_good_reply": "I've told your family. If you need help now, touch the red button.",
-    "unclear": "I didn't catch that. Are you all right? Say yes or no, or touch the screen."
+    "unclear": "I didn't catch that. Are you all right? Say yes or no, or touch the screen.",
+    "askName": "{{name}}, are you all right?",
+    "other": "I'd like to hear it from {{name}}. {{name}}, are you all right?"
   },
   "doctor": {
     "button": "For my doctor",
@@ -354,6 +368,31 @@
     "call": "Call {{name}}",
     "loading": "I'm getting ready. The first time takes a minute or two.",
     "denied": "I'm not allowed to hear you yet. Your family can allow the microphone. You can type for now.",
-    "cannotHear": "I can't hear you on this tablet yet. You can type for now, or ask your family."
+    "cannotHear": "I can't hear you on this tablet yet. You can type for now, or ask your family.",
+    "or": "or",
+    "whoWhy": "Who needs help, {{names}}? And what is wrong?",
+    "whoWhyTouch": "Who needs help, {{names}}? And what is wrong? Touch the screen to tell me.",
+    "whoOnly": "Is it {{names}} who needs help?",
+    "whoTold": "I have told them that it is {{name}}.",
+    "whoIs": "{{name}} needs help.",
+    "whoTitle": "Who needs help?"
+  },
+  "who": {
+    "page": "Whose page",
+    "ok": "Who is well?",
+    "okTitle": "All is well",
+    "type": "Who is asking?",
+    "typeTitle": "Ask Rex",
+    "visitor": "Who are you visiting?",
+    "visitorTitle": "Visitor",
+    "both": "Both of us",
+    "day": "Our day"
+  },
+  "hidden": {
+    "appointment": "Appointment",
+    "dose_one": "{{count}} medicine. The name is not shown on this tablet.",
+    "dose_other": "{{count}} medicines. The names are not shown on this tablet.",
+    "title": "Health is not shown on this tablet",
+    "hint": "You can see it on another tablet, or ask your family."
   }
 }

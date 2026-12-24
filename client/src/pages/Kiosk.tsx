@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useMemo, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -102,6 +102,8 @@ interface KioskToday {
     companion_enabled: boolean;
     pin_required?: boolean;
     device?: { id: string; name: string; kind: 'kiosk' | 'phone'; settings?: Partial<KioskSettings> } | null;
+    /** Everybody this tablet shows: two on a tablet shared by a couple. */
+    people?: { id: string; name: string }[];
     /** Systeme d'unites du cercle : la meteo suit le meme reglage que les constantes. */
     unit_system?: 'metric' | 'imperial';
     members?: KioskMember[];
@@ -128,6 +130,7 @@ const normalizeSettings = (raw: Partial<KioskSettings> | null | undefined): Kios
         look: raw?.look === 'paper' ? 'paper' : 'opencare',
         theme: raw?.theme === 'dark' ? 'dark' : 'light',
         canCall: raw?.canCall === true,
+        hideHealth: raw?.hideHealth === true,
         photoFrame: raw?.photoFrame !== false,
         listen: raw?.listen === true,
         nightHelp: raw?.nightHelp !== false,
@@ -323,7 +326,7 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
         void loadToday();
         setReminderOpen(true);
         // The Day Book asks about the pills itself, and listens for the answer.
-        if (settings.style === 'daybook' && !isPhone) return;
+        if (dayBook) return;
         try {
             if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
             window.speechSynthesis.cancel();
@@ -334,6 +337,27 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
             window.speechSynthesis.speak(utter);
         } catch { /* pas de synthese vocale : le rappel reste a l ecran */ }
     });
+
+    // A shared tablet (Settings, Kiosk): who is on it. Changed by the family: start afresh with the right pages.
+    const peopleKey = today ? (today.people ?? []).map((p) => `${p.id} ${p.name}`).join('|') : null;
+    const knownPeople = useRef<string | null>(null);
+    useEffect(() => {
+        if (peopleKey === null) return;
+        if (knownPeople.current !== null && knownPeople.current !== peopleKey) window.location.reload();
+        knownPeople.current = peopleKey;
+    }, [peopleKey]);
+    const people = useMemo(() => (peopleKey === null ? null : peopleKey.split('|').filter(Boolean).map((row, at) => ({ id: row.slice(0, 36), name: row.slice(37), at }))), [peopleKey]);
+    const sharedTablet = (people?.length ?? 0) > 1;
+    /** The windows over the page (visitor, typing, emergency sheet) are about one person. */
+    const [windowFor, setWindowFor] = useState<{ id: string | null; today: KioskToday | null }>({ id: null, today: null });
+    const openFor = (person: string | null, open: () => void) => {
+        if (!person || person === people?.[0]?.id) { setWindowFor({ id: person, today: null }); open(); return; }
+        api.as(person).get<{ data: KioskToday }>('/api/kiosk/today')
+            .then((res) => { setWindowFor({ id: person, today: res.data }); open(); })
+            // Without the server the sheet still opens for the right person, and says what is missing.
+            .catch(() => { setWindowFor({ id: person, today: null }); open(); });
+    };
+    const windowToday = windowFor.id && windowFor.id !== people?.[0]?.id ? windowFor.today : today;
 
     const closeReminder = useCallback(() => setReminderOpen(false), []);
 
@@ -461,11 +485,11 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
 
     // ── Les deux gros boutons ──
 
-    const sendStatus = async (kind: 'ok' | 'help') => {
+    const sendStatus = async (kind: 'ok' | 'help', whom: (string | null)[] = [null]) => {
         if (sending || confirmation) return;
         setSending(kind);
         try {
-            await api.post('/api/kiosk/status', { kind });
+            for (const person of whom) await api.as(person).post('/api/kiosk/status', { kind });
             setConfirmation('sent');
             if (kind === 'help') void speak(`${t('kiosk:status.sentTitle')} ${t('kiosk:status.sentDetail')}`, true);
         } catch {
@@ -580,7 +604,8 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
     const sectionTitle = (color: string): React.CSSProperties => ({ ...fs(24), color, fontWeight: 800 });
     const isPhone = device?.kind === 'phone';
     // Le telephone du proche garde l'ecran d'OpenCare : cinq onglets n'y tiennent pas.
-    const dayBook = settings.style === 'daybook' && !isPhone;
+    // The one-page screen knows one person only.
+    const dayBook = (settings.style === 'daybook' || sharedTablet) && !isPhone;
     // The Day Book decides for itself (components/daybook/DayBook).
     useFreshPage(dayBook || companionOpen || visitorOpen || emergencyOpen || settingsOpen || leaveOpen || infoOpen || sending || confirmation ? null : 5 * 60_000);
     // En plein ecran, la tablette murale occupe toute la largeur : des marges
@@ -595,6 +620,8 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
                 <DayBook
                     now={now}
                     recipientName={recipient?.first_name ?? ''}
+                    people={people}
+                    paired={device !== null}
                     intakes={today?.intakes_today ?? NO_INTAKES}
                     events={today?.events_today ?? NO_EVENTS}
                     weather={weather}
@@ -604,11 +631,11 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
                     reminder={reminderOpen}
                     onReminderShown={closeReminder}
                     helpBusy={sending !== null}
-                    onOk={() => void sendStatus('ok')}
-                    onTalk={() => setCompanionOpen(true)}
+                    onOk={(whom) => void sendStatus('ok', whom)}
+                    onTalk={(person) => openFor(person, () => setCompanionOpen(true))}
                     covered={companionOpen || visitorOpen || emergencyOpen || settingsOpen || leaveOpen || pinPrompt !== null}
-                    onVisitor={() => setVisitorOpen(true)}
-                    onEmergency={() => setEmergencyOpen(true)}
+                    onVisitor={(person) => openFor(person, () => setVisitorOpen(true))}
+                    onEmergency={(person) => openFor(person, () => setEmergencyOpen(true))}
                     onFamily={() => withPin(() => setSettingsOpen(true))}
                     reload={loadToday}
                 />
@@ -971,27 +998,29 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
 
             {/* Fiche urgence (plein ecran) */}
             {emergencyOpen && (
-                <KioskEmergency fontScale={settings.fontScale} onClose={() => setEmergencyOpen(false)} />
+                <KioskEmergency person={windowFor.id} fontScale={settings.fontScale} onClose={() => setEmergencyOpen(false)} />
             )}
 
             {/* Parcours visiteur (plein ecran) */}
             {visitorOpen && (
                 <KioskVisitor
-                    recipientName={recipient?.first_name ?? ''}
-                    members={today?.members ?? []}
-                    dueNow={meds.due_now}
-                    activeVisit={activeVisit}
+                    person={windowFor.id}
+                    recipientName={windowToday?.recipient?.first_name ?? ''}
+                    members={windowToday?.members ?? []}
+                    dueNow={windowToday?.medications?.due_now ?? []}
+                    activeVisit={windowToday?.active_visit ?? null}
                     fontScale={settings.fontScale}
                     onClose={() => setVisitorOpen(false)}
-                    onChanged={() => void loadToday()}
+                    onChanged={() => { void loadToday(); if (windowFor.today) openFor(windowFor.id, () => undefined); }}
                 />
             )}
 
             {/* Compagnon de conversation (plein ecran) */}
             {companionOpen && (
                 <KioskCompanion
-                    recipientName={recipient?.first_name ?? ''}
-                    aiEnabled={Boolean(today?.companion_enabled)}
+                    person={windowFor.id}
+                    recipientName={windowToday?.recipient?.first_name ?? ''}
+                    aiEnabled={Boolean(windowToday?.companion_enabled)}
                     browserSpeech={settings.browserSpeech}
                     typeOnly={dayBook && (i18n.resolvedLanguage ?? '').startsWith('en')}
                     fontScale={settings.fontScale}
@@ -1169,6 +1198,10 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
                                         <label className="flex items-start gap-3" style={{ fontSize: 18 }}>
                                             <input type="checkbox" className="mt-1 h-6 w-6 shrink-0" checked={settings.photoFrame} onChange={(e) => updateSettings({ photoFrame: e.target.checked })} />
                                             <span><b>{t('daybook:settings.photoFrame')}</b><br />{t('daybook:settings.photoFrameHint')}</span>
+                                        </label>
+                                        <label className="flex items-start gap-3" style={{ fontSize: 18 }}>
+                                            <input type="checkbox" className="mt-1 h-6 w-6 shrink-0" checked={settings.hideHealth} onChange={(e) => updateSettings({ hideHealth: e.target.checked })} />
+                                            <span><b>{t('daybook:settings.hideHealth')}</b><br />{t('daybook:settings.hideHealthHint')}</span>
                                         </label>
                                         <div className="space-y-3" style={{ fontSize: 18 }}>
                                             <label className="flex items-start gap-3">

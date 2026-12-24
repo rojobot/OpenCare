@@ -22,6 +22,8 @@ const C = {
 };
 
 interface Props {
+    /** On a shared tablet: whose page this is. */
+    person?: string | null;
     fontScale: number;
     onClose: () => void;
 }
@@ -46,7 +48,8 @@ const ageFrom = (birth: string): number | null => {
     return age >= 0 && age < 130 ? age : null;
 };
 
-const KioskEmergency: React.FC<Props> = ({ fontScale, onClose }) => {
+const KioskEmergency: React.FC<Props> = ({ person, fontScale, onClose }) => {
+    const mine = api.as(person);
     const { t } = useTranslation(['kiosk']);
     const fs = (px: number): React.CSSProperties => ({ fontSize: `calc(${px}px * ${fontScale})` });
 
@@ -59,7 +62,7 @@ const KioskEmergency: React.FC<Props> = ({ fontScale, onClose }) => {
         let cancelled = false;
         void (async () => {
             try {
-                const res = await api.get<{ success: boolean; data: EmergencyPayload }>('/api/kiosk/emergency');
+                const res = await mine.get<{ success: boolean; data: EmergencyPayload }>('/api/kiosk/emergency');
                 if (cancelled) return;
                 if (!res.success || !res.data?.recipient) { setError(true); return; }
                 const data: EmergencyPayload = {

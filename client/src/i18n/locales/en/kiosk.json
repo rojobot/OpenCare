@@ -199,7 +199,12 @@
     "removePin": "Remove the code",
     "pinSaved": "Code saved",
     "pinRemoved": "Code removed",
-    "pinInvalid": "The code must be 4 to 8 digits."
+    "pinInvalid": "The code must be 4 to 8 digits.",
+    "alsoShows": "Also shows",
+    "nobodyElse": "Nobody else",
+    "shared": "This tablet now shows both people.",
+    "notShared": "This tablet shows one person again.",
+    "sharedWith": "Shared by {{names}}"
   },
   "visitor": {
     "button": "Visitor",

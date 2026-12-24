@@ -556,6 +556,15 @@ export const runMigrations = async () => {
             connected_by UUID REFERENCES users(id) ON DELETE SET NULL,
             connected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );`,
+        // A tablet shared by a couple: the people it shows besides the one it was paired for.
+        `CREATE TABLE IF NOT EXISTS kiosk_device_people (
+            device_id UUID NOT NULL REFERENCES kiosk_devices(id) ON DELETE CASCADE,
+            circle_id UUID NOT NULL REFERENCES care_circles(id) ON DELETE CASCADE,
+            added_by UUID REFERENCES users(id) ON DELETE SET NULL,
+            added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (device_id, circle_id)
+        );`,
+        `CREATE INDEX IF NOT EXISTS idx_kiosk_device_people_circle ON kiosk_device_people(circle_id);`,
     ];
 
     for (const migration of migrations) {

@@ -4,6 +4,8 @@ import { api } from '../../lib/api';
 import type { Ears } from '../../lib/ears';
 import { saysNothing, saysOk } from '../../lib/helpWords';
 import { setManner, speak } from '../../lib/speech';
+import type { Owner } from '../../lib/dayBook';
+import { namedIn, whoSaid, withoutName } from '../../lib/household';
 import { firstName } from './shared';
 
 /**
@@ -18,11 +20,13 @@ export interface HelpState {
     /** What is wrong, and whether the family has it. */
     reason: string | null;
     reasonTold: boolean;
+    /** On a shared tablet: who needs help. null until somebody says so. */
+    who: string | null;
     /** Who said they are on it. */
     seenBy: string | null;
     listening: boolean;
 }
-interface Status { told: string[]; reason: string | null; seen_by: string | null }
+interface Status { told: string[]; reason: string | null; seen_by: string | null; who?: string | null }
 export type HelpHow = 'button' | 'voice' | 'night';
 
 const RETRY_MS = 10_000;
@@ -39,13 +43,15 @@ interface Options {
     emergencyWords: string;
     /** The number to call, or the words for it. */
     number: string;
+    /** Everybody who uses this tablet, when that is more than one. */
+    people: Owner[];
     /** Opens the microphone for this call, if it was closed. */
     openEars: () => void;
     /** Back to how it was before the call. */
     release: () => void;
 }
 
-export function useHelp({ ears, hears, emergencyWords, number, openEars, release }: Options) {
+export function useHelp({ ears, hears, emergencyWords, number, people, openEars, release }: Options) {
     const { t } = useTranslation('daybook');
     const [state, setState] = useState<HelpState | null>(null);
     const now = useRef(state);
@@ -56,10 +62,12 @@ export function useHelp({ ears, hears, emergencyWords, number, openEars, release
     const line = useRef<Promise<void>>(Promise.resolve());
     const queued = useRef(0);
     const asking = useRef(false);
+    /** Two people use this tablet, and nobody has said which of them needs help. The alert has gone out for both. */
+    const whoOpen = useRef(false);
     const missed = useRef(0);
     const saidTold = useRef(false);
-    const latest = useRef({ emergencyWords, number, openEars, release, t });
-    latest.current = { emergencyWords, number, openEars, release, t };
+    const latest = useRef({ emergencyWords, number, people, openEars, release, t });
+    latest.current = { emergencyWords, number, people, openEars, release, t };
 
     const change = useCallback((patch: Partial<HelpState>) => {
         if (!now.current) return;
@@ -76,7 +84,7 @@ export function useHelp({ ears, hears, emergencyWords, number, openEars, release
     const listen = useCallback(() => {
         if (!active.current || queued.current > 0 || !hears.current) return;
         change({ listening: true });
-        ears.current?.setMode('ask', asking.current ? WHY_MS : OK_MS);
+        ears.current?.setMode('ask', asking.current || whoOpen.current ? WHY_MS : OK_MS);
     }, [change, ears, hears]);
 
     /** Says it when its turn comes, in the words that are true by then. */
@@ -100,7 +108,13 @@ export function useHelp({ ears, hears, emergencyWords, number, openEars, release
         saidTold.current = true;
         return latest.current.t('daybook:rex.toldNames', { names: listNames(now.current?.names ?? []) });
     }, [listNames]);
-    const ask = useCallback(() => tell(() => (asking.current ? latest.current.t(hears.current ? 'daybook:rex.why' : 'daybook:rex.whyTouch') : null)), [hears, tell]);
+    const either = useCallback((): string => latest.current.people.map((p) => p.name).join(` ${latest.current.t('daybook:rex.or')} `), []);
+    const ask = useCallback(() => tell(() => {
+        const say = latest.current.t;
+        if (asking.current && whoOpen.current) return say(hears.current ? 'daybook:rex.whoWhy' : 'daybook:rex.whoWhyTouch', { names: either() });
+        if (whoOpen.current) return say('daybook:rex.whoOnly', { names: either() });
+        return asking.current ? say(hears.current ? 'daybook:rex.why' : 'daybook:rex.whyTouch') : null;
+    }), [either, hears, tell]);
 
     /** Tries until it goes out or the call is over. */
     const send = useCallback(async <T,>(body: object, first?: () => void): Promise<T | null> => {
@@ -126,14 +140,29 @@ export function useHelp({ ears, hears, emergencyWords, number, openEars, release
         });
     }, [change, listNames, send, tell]);
 
+    /** Which of the two it is, by touch or by voice. */
+    const itIs = useCallback((person: Owner) => {
+        if (!active.current || !whoOpen.current) return;
+        whoOpen.current = false;
+        change({ who: person.name });
+        const mine = round.current;
+        void (async () => {
+            while (mine === round.current && !now.current?.told) await new Promise((resolve) => setTimeout(resolve, 500));
+            if (mine !== round.current) return;
+            await send({ kind: 'help_who', person: person.id });
+            if (mine === round.current) tell(() => latest.current.t('daybook:rex.whoTold', { name: person.name }));
+        })();
+    }, [change, send, tell]);
+
     /** What is wrong, by touch or by voice. */
     const because = useCallback((reason: string, voice = false) => {
         if (!active.current || !asking.current) return;
         asking.current = false;
         ears.current?.setMode('off');
         change({ reason, listening: false });
-        void sendReason(reason, voice);
-    }, [change, ears, sendReason]);
+        missed.current = 0;
+        void sendReason(reason, voice).then(() => { if (active.current && whoOpen.current) ask(); });
+    }, [ask, change, ears, sendReason]);
 
     const refresh = useCallback(async () => {
         const mine = round.current;
@@ -141,6 +170,7 @@ export function useHelp({ ears, hears, emergencyWords, number, openEars, release
             const status = (await api.get<{ data?: Status | null }>('/api/kiosk/help')).data;
             if (mine !== round.current || !status || !now.current?.told) return;
             if (status.told.length) change({ names: status.told });
+            if (status.who && whoOpen.current) { whoOpen.current = false; change({ who: status.who }); }
             if (status.reason && asking.current) { asking.current = false; change({ reason: status.reason, reasonTold: true }); }
             if (status.seen_by !== null && now.current.seenBy === null) {
                 change({ seenBy: status.seen_by });
@@ -155,9 +185,10 @@ export function useHelp({ ears, hears, emergencyWords, number, openEars, release
         const mine = round.current;
         active.current = true;
         asking.current = true;
+        whoOpen.current = latest.current.people.length > 1;
         missed.current = 0;
         saidTold.current = false;
-        now.current = { told: how === null, names: [], reason: null, reasonTold: false, seenBy: null, listening: false };
+        now.current = { told: how === null, names: [], reason: null, reasonTold: false, who: null, seenBy: null, listening: false };
         setState(now.current);
         setManner({ volume: 1 });
         ears.current?.setMode('off');
@@ -181,6 +212,7 @@ export function useHelp({ ears, hears, emergencyWords, number, openEars, release
         const mine = round.current;
         active.current = false;
         asking.current = false;
+        whoOpen.current = false;
         now.current = null;
         setState(null);
         if (told) api.post('/api/kiosk/status', { kind: 'safe' }).catch(() => undefined);
@@ -189,16 +221,21 @@ export function useHelp({ ears, hears, emergencyWords, number, openEars, release
 
     const onText = useCallback((text: string) => {
         if (saysOk(text)) { imOk(); return; }
-        if (!asking.current) { listen(); return; }
-        if (saysNothing(text)) { onSilence.current(); return; }
+        const person = whoOpen.current ? whoSaid(text, latest.current.people) : null;
+        if (person) itIs(person);
+        // Heard by its sound alone: then the name was all there was.
+        const rest = !person ? text : namedIn(text, [person]) ? withoutName(text, person) : '';
+        if (!asking.current) { if (!person) { if (whoOpen.current) onSilence.current(); else listen(); } return; }
+        if (!rest || saysNothing(rest)) { if (person) { missed.current = 0; ask(); } else onSilence.current(); return; }
+        // The family get the whole sentence: a name in it may matter.
         because(text, true);
-    }, [because, imOk, listen]);
+    }, [ask, because, imOk, itIs, listen]);
 
     const onSilence = useRef<() => void>(() => undefined);
     onSilence.current = () => {
         change({ listening: false });
         // Asked twice. After that the choices stay on the screen.
-        if (asking.current && missed.current === 0) { missed.current = 1; ask(); return; }
+        if ((asking.current || whoOpen.current) && missed.current === 0) { missed.current = 1; ask(); return; }
         latest.current.release();
     };
 
@@ -215,5 +252,5 @@ export function useHelp({ ears, hears, emergencyWords, number, openEars, release
         return () => { clearInterval(poll); clearInterval(remind); };
     }, [open, refresh, tell]);
 
-    return useMemo(() => ({ state, active, raise, imOk, because, listen, listNames, onText, onSilence }), [state, raise, imOk, because, listen, listNames, onText]);
+    return useMemo(() => ({ state, active, raise, imOk, because, itIs, listen, listNames, onText, onSilence }), [state, raise, imOk, because, itIs, listen, listNames, onText]);
 }

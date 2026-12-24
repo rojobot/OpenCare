@@ -38,6 +38,8 @@ export interface QueuedWriteInput {
     endpoint: string;
     body?: unknown;
     circleId: string | null;
+    /** On a shared tablet: whose tick this is. */
+    person?: string;
     queuedAt: number;
 }
 
@@ -155,6 +157,7 @@ export async function replay(): Promise<void> {
             // A paired tablet has no account: without its own key its writes would be refused, then dropped.
             const kioskToken = getKioskToken();
             if (kioskToken) headers['X-Kiosk-Token'] = kioskToken;
+            if (item.person) headers['X-Kiosk-Person'] = item.person;
 
             let response: Response;
             try {

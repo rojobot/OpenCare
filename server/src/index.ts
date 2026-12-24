@@ -33,7 +33,7 @@ wss.on('connection', (ws: WebSocket) => {
     logger.info('ws.connection_open');
 
     let userId: string | null = null;
-    let deviceCircleId: string | null = null;
+    let deviceCircles: string[] = [];
 
     ws.on('message', (message: string) => {
         try {
@@ -49,8 +49,9 @@ wss.on('connection', (ws: WebSocket) => {
                         ws.close(4001, 'Unauthorized');
                         return;
                     }
-                    deviceCircleId = device.circle_id;
-                    registerDeviceSocket(device.circle_id, ws);
+                    if (ws.readyState !== WebSocket.OPEN) return;
+                    deviceCircles = device.people;
+                    deviceCircles.forEach((id) => registerDeviceSocket(id, ws, device.id));
                     logger.info('ws.device_authenticated', { deviceId: device.id, kind: device.kind });
                     ws.send(JSON.stringify({ type: 'auth', success: true }));
                 }).catch(() => {
@@ -89,8 +90,8 @@ wss.on('connection', (ws: WebSocket) => {
     });
 
     ws.on('close', () => {
-        if (deviceCircleId) {
-            unregisterDeviceSocket(deviceCircleId, ws);
+        if (deviceCircles.length) {
+            deviceCircles.forEach((id) => unregisterDeviceSocket(id, ws));
             logger.info('ws.device_connection_closed');
         }
         if (userId && clients.has(userId)) {

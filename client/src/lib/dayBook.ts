@@ -3,6 +3,9 @@
  * few rows. Pure functions, so that every rule can be tested (tests/client/dayBook).
  */
 
+/** Whose line it is, on a tablet shared by two people. `at`: 0 or 1, for the colour. */
+export interface Owner { id: string; name: string; at: number }
+
 export interface BookIntake {
     id: string;
     due_at: string;
@@ -16,28 +19,28 @@ export interface BookIntake {
     with_food?: string | null;
     instructions?: string | null;
 }
-export interface BookEvent { id: string; title: string; category: string; location: string | null; start_time: string; end_time?: string | null; members?: { name: string }[] }
+export interface BookEvent { id: string; title: string; category: string; location: string | null; start_time: string; end_time?: string | null; members?: { name: string }[]; /** Nobody in particular when both have it. */ who?: Owner }
 export interface RoutineItem { id: string; title: string; time: string | null; done_at: string | null }
 export interface BookMedicine {
     id: string; name: string; dosage: string | null; form: string | null; instructions: string | null;
     with_food: string | null; prn: boolean; updated_at: string; refill_soon: boolean; days_left: number | null;
     schedules: { time: string; quantity: number | string; unit: string | null }[];
 }
-export interface BookVital { type: 'glucose' | 'bp' | 'weight'; value: number | string; value2: number | string | null; measured_at: string }
-export interface BookNote { id: string; author_name: string; content: string; created_at: string }
-export interface BookShoppingItem { id: string; name: string; is_checked: boolean; added_by_name: string | null; created_at: string }
+export interface BookVital { type: 'glucose' | 'bp' | 'weight'; value: number | string; value2: number | string | null; measured_at: string; who?: Owner }
+export interface BookNote { id: string; author_name: string; content: string; created_at: string; who?: Owner }
+export interface BookShoppingItem { id: string; name: string; is_checked: boolean; added_by_name: string | null; created_at: string; who?: Owner }
 export interface BookPerson { id: string; name: string; category: string; phone: string | null; organization: string | null; avatar_url: string | null;
     /** Chosen by the family to come first. */
-    first?: boolean }
+    first?: boolean; who?: Owner }
 export interface BookList { id: string; title: string; items: { text: string; detail: string; date: string | null }[]; updated_by_name: string | null; updated_at: string }
-export interface BookMessage { id: string; author_name: string; content: string; has_photo: boolean; created_at: string }
+export interface BookMessage { id: string; author_name: string; content: string; has_photo: boolean; created_at: string; who?: Owner }
 export interface BookVisit { id: string; clinician: string; visit_at: string; hidden: string[]; sections: string[]; items: string[] }
 export interface DayBookData {
     /** "Are you all right?", waiting for an answer. */
     checkin: { id: string } | null;
     /** The next doctor visit being prepared. */
     visit: BookVisit | null;
-    messages: BookMessage[]; photos: { id: string; author_name: string }[];
+    messages: BookMessage[]; photos: { id: string; author_name: string; who?: Owner }[];
     routine: RoutineItem[]; upcoming: BookEvent[]; allergies: string[]; medicines: BookMedicine[];
     vitals: BookVital[]; notes: BookNote[]; shopping: BookShoppingItem[]; people: BookPerson[];
     /** The number to call for help, as the family set it. */
@@ -99,6 +102,7 @@ export interface DayItem {
     doneAt: string | null;
     routineId: string | null;
     intakes: BookIntake[];
+    who?: Owner;
 }
 
 /** Pills due together are one line. Nothing is ever dropped, not even a missed dose. */

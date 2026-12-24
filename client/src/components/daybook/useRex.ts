@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
 import { Ears, type EarsMode, type EarsProblem } from '../../lib/ears';
 import { hush, onSpeaking, setManner, speak } from '../../lib/speech';
+import type { Owner } from '../../lib/dayBook';
 import { useHelp } from './useHelp';
 import { useQuestion, type Question } from './useQuestion';
 
@@ -12,7 +13,8 @@ import { useQuestion, type Question } from './useQuestion';
  * anything it wants to do outside the tablet comes back as a question for yes or no.
  */
 export interface RexCall { id: string; name: string; phone: string }
-interface Answer { reply: string; source?: string; pending?: string; emergency?: boolean; call?: RexCall }
+interface Person { id: string; name: string }
+interface Answer { reply: string; source?: string; pending?: string; emergency?: boolean; call?: RexCall; who?: Person[]; asked?: string }
 export interface RexState {
     /** idle: no conversation on the screen. loading: fetching what he listens with. */
     phase: 'idle' | 'loading' | 'listening' | 'thinking' | 'answer';
@@ -20,10 +22,13 @@ export interface RexState {
     reply: string;
     pending: string | null;
     call: RexCall | null;
+    /** On a shared tablet: which of the two is it for? `asked` is the sentence that waits for it. */
+    who: Person[] | null;
+    asked: string | null;
     /** With an answer on the screen: busy while he speaks, then open for the next sentence, then shut until a touch. */
     ears: 'busy' | 'open' | 'shut';
 }
-const IDLE: RexState = { phase: 'idle', heard: '', reply: '', pending: null, call: null, ears: 'busy' };
+const IDLE: RexState = { phase: 'idle', heard: '', reply: '', pending: null, call: null, who: null, asked: null, ears: 'busy' };
 
 const ANSWER_MS = 10_000;
 /** Long enough to think of the next question. */
@@ -50,6 +55,10 @@ export interface RexOptions {
     answerHere: (text: string) => string | null;
     emergencyWords: string;
     emergencyNumber: string;
+    /** Everybody who uses this tablet, when that is more than one. */
+    people: Owner[];
+    /** False when another tablet in the home answers to his name this time. */
+    mayAnswer: () => Promise<boolean>;
     /** After something changed on the server. */
     onDone: () => void;
 }
@@ -91,7 +100,7 @@ export function useRex(options: RexOptions) {
             .then((p) => { if (p.state === 'granted' && wanted.current() && !latest.current.paused) setCalled(true); }).catch(() => undefined);
     }, []);
     const release = useCallback(() => { rest(); setCalled(false); }, [rest]);
-    const help = useHelp({ ears, hears, emergencyWords: options.emergencyWords, number: options.emergencyNumber, openEars, release });
+    const help = useHelp({ ears, hears, emergencyWords: options.emergencyWords, number: options.emergencyNumber, people: options.people, openEars, release });
     const { active: inEmergency, raise: raiseHelp } = help;
     const card = useQuestion({ ears, hears, openEars, release });
     const { ask: askCard, drop: dropCard, end: endCard, active: cardOpen, keyNow: cardKey } = card;
@@ -114,14 +123,14 @@ export function useRex(options: RexOptions) {
     /** Shows and says the answer, then listens for what comes next. */
     const answer = useCallback(async (words: Answer, silent = false) => {
         const mine = round.current;
-        setState((s) => ({ ...s, phase: 'answer', reply: words.reply, pending: words.pending ?? null, call: words.call ?? null, ears: 'busy' }));
+        setState((s) => ({ ...s, phase: 'answer', reply: words.reply, pending: words.pending ?? null, call: words.call ?? null, who: words.who ?? null, asked: words.asked ?? null, ears: 'busy' }));
         turns.current = [...turns.current, { role: 'assistant' as const, content: words.reply }].slice(-MAX_TURNS);
         ears.current?.setMode('off');
         if (!silent) await speak(words.reply);
         if (mine !== round.current) return;
         // The screen says that he listens only when he really does.
         setState((s) => ({ ...s, ears: hears.current ? 'open' : 'shut' }));
-        listen(words.pending ? ANSWER_MS : FOLLOW_UP_MS);
+        listen(words.pending || words.who ? ANSWER_MS : FOLLOW_UP_MS);
     }, [listen]);
 
     /** Ends any conversation and calls for help. null: the server has already told the family. */
@@ -134,30 +143,30 @@ export function useRex(options: RexOptions) {
         raiseHelp(how);
     }, [raiseHelp, dropCard]);
 
-    /** One sentence, by voice or touch. `loose`: heard in the room after his name, perhaps not meant for him. */
-    const handle = useCallback(async (text: string, voice: boolean, loose = false) => {
+    /** One sentence, by voice or touch. `loose`: heard in the room after his name, perhaps not meant for him. `person`: whom it is for, by touch. */
+    const handle = useCallback(async (text: string, voice: boolean, loose = false, person?: string) => {
         const mine = ++round.current;
         clearTimeout(closing.current);
-        const { pending } = now.current;
+        const { pending, asked, who } = now.current;
         const said = text.trim();
         ears.current?.setMode('off');
         if (/^(stop|be quiet|quiet|that s all|that's all|never mind|nevermind|go away|goodbye|bye)( rex)?$/i.test(said) && !pending) { close(); return; }
         if (/^((can you )?(say|repeat) (that|it)( again)?|repeat|pardon( me)?|sorry|what did you say)( please)?$/i.test(said) && now.current.reply) {
-            await answer({ reply: now.current.reply, pending: pending ?? undefined, call: now.current.call ?? undefined });
+            await answer({ reply: now.current.reply, pending: pending ?? undefined, call: now.current.call ?? undefined, who: who ?? undefined, asked: asked ?? undefined });
             return;
         }
-        setState((s) => ({ ...s, phase: 'thinking', heard: said, call: null }));
+        setState((s) => ({ ...s, phase: 'thinking', heard: said, call: null, who: null, asked: null }));
         turns.current = [...turns.current, { role: 'user' as const, content: said }].slice(-MAX_TURNS);
-        const here = pending ? null : latest.current.answerHere(said);
+        const here = pending || asked ? null : latest.current.answerHere(said);
         if (here) { await answer({ reply: here }); return; }
         try {
-            const res = await api.post<{ data?: Answer }>('/api/companion/message', { messages: turns.current, voice, pending });
+            const res = await api.post<{ data?: Answer }>('/api/companion/message', { messages: turns.current, voice, pending, asked, person });
             if (mine !== round.current || !res.data?.reply) return;
             if (res.data.emergency) { raise(null); return; }
             // Not understood, and maybe not meant for Rex: ask on the screen, not out loud.
             if (loose && res.data.source === 'fallback') { await answer({ reply: t('daybook:rex.called') }, true); return; }
             await answer(res.data);
-            if (pending || res.data.pending === undefined) latest.current.onDone();
+            if (pending || asked || res.data.pending === undefined) latest.current.onDone();
         } catch {
             // No connection: a call for help must still show what to do, and keep trying.
             if (/^(hey )?(rex )?(help|help me|i need help)$|\bfallen\b|\bi fell\b|\bchest\b|\bbreathe\b|\bambulance\b/i.test(said)) { raise('voice'); return; }
@@ -170,12 +179,13 @@ export function useRex(options: RexOptions) {
         if (inEmergency.current) { help.onSilence.current(); return; }
         if (now.current.phase === 'idle') { rest(); return; }
         // A question is asked twice. Then no answer means no.
-        if (now.current.pending && missed.current === 0) {
+        const { pending, who, asked } = now.current;
+        if ((pending || who) && missed.current === 0) {
             missed.current = 1;
-            void answer({ reply: now.current.reply, pending: now.current.pending });
+            void answer({ reply: now.current.reply, pending: pending ?? undefined, who: who ?? undefined, asked: asked ?? undefined });
             return;
         }
-        if (now.current.pending) {
+        if (pending || who) {
             missed.current = 0;
             void handle('no', true);
             return;
@@ -226,7 +236,14 @@ export function useRex(options: RexOptions) {
         let retry: ReturnType<typeof setTimeout> | undefined;
         const begin = () => {
             const mine = new Ears({
-                onName: (words) => { if (words && inEmergency.current) events.current.onText(words); else if (words) { void events.current.handle(words, true, true); } else events.current.talk(false, false); },
+                onName: (words) => {
+                    if (words && inEmergency.current) { events.current.onText(words); return; }
+                    // Two tablets may have heard him called: one answers.
+                    void latest.current.mayAnswer().then((mine) => {
+                        if (!mine || gone) return;
+                        if (words) void events.current.handle(words, true, true); else events.current.talk(false, false);
+                    });
+                },
                 onHelp: () => { if (!inEmergency.current) events.current.raise(latest.current.night ? 'night' : 'voice'); },
                 onText: (text) => events.current.onText(text),
                 onPartial: (text) => { events.current.card.onPartial(text); setState((s) => (s.phase === 'listening' || s.phase === 'answer' ? { ...s, heard: text } : s)); },
@@ -286,7 +303,7 @@ export function useRex(options: RexOptions) {
 
     return useMemo(() => ({
         state, emergency: help.state, problem, listening, talk, close, raise, imOk: help.imOk, because: help.because, listNames: help.listNames, question: card.state, ask, forget,
-        say: (text: string) => void handle(text, false),
+        say: (text: string, person?: string) => void handle(text, false, false, person), itIs: help.itIs,
         wake: () => ears.current?.wake(),
     }), [state, help, problem, listening, talk, close, raise, card.state, ask, forget, handle]);
 }

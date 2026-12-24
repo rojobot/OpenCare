@@ -20,6 +20,8 @@ interface DueIntake { id: string; medication_name: string; dosage: string | null
 interface RoleTask { id: string; title: string; description: string | null }
 
 interface Props {
+    /** On a shared tablet: who is being visited. */
+    person?: string | null;
     recipientName: string;
     members: VisitorMember[];
     dueNow: DueIntake[];
@@ -43,7 +45,8 @@ const TYPE_STYLES: Record<VisitorType, { bg: string; color: string; Icon: React.
     other: { bg: '#eef0f3', color: '#5b6472', Icon: UserRound },
 };
 
-const KioskVisitor: React.FC<Props> = ({ recipientName, members, dueNow, activeVisit, fontScale, onClose, onChanged }) => {
+const KioskVisitor: React.FC<Props> = ({ person, recipientName, members, dueNow, activeVisit, fontScale, onClose, onChanged }) => {
+    const mine = api.as(person);
     const { t, i18n } = useTranslation(['kiosk', 'medications']);
     const [step, setStep] = useState<'type' | 'name' | 'welcome'>(activeVisit ? 'welcome' : 'type');
     const [type, setType] = useState<VisitorType | null>(activeVisit?.visitor_type ?? null);
@@ -61,7 +64,7 @@ const KioskVisitor: React.FC<Props> = ({ recipientName, members, dueNow, activeV
         setInstructionsOpen(true);
         if (instructions !== null) return;
         try {
-            const res = await api.get<{ success: boolean; data: { sections: Record<string, string> } }>('/api/kiosk/care-plan');
+            const res = await mine.get<{ success: boolean; data: { sections: Record<string, string> } }>('/api/kiosk/care-plan');
             setInstructions(res.success ? res.data.sections : {});
         } catch {
             setInstructions({});
@@ -77,7 +80,7 @@ const KioskVisitor: React.FC<Props> = ({ recipientName, members, dueNow, activeV
     const visitId = visit?.id;
     useEffect(() => {
         if (!visitId) return;
-        api.get<{ success: boolean; data: RoleTask[] }>(`/api/kiosk/visits/${visitId}/tasks`)
+        mine.get<{ success: boolean; data: RoleTask[] }>(`/api/kiosk/visits/${visitId}/tasks`)
             .then((res) => setRoleTasks(res.success && Array.isArray(res.data) ? res.data : []))
             .catch(() => setRoleTasks([]));
     }, [visitId]);
@@ -96,7 +99,7 @@ const KioskVisitor: React.FC<Props> = ({ recipientName, members, dueNow, activeV
         setBusy(true);
         setError('');
         try {
-            const res = await api.post<{ success: boolean; data: Visit }>('/api/kiosk/visits/check-in', {
+            const res = await mine.post<{ success: boolean; data: Visit }>('/api/kiosk/visits/check-in', {
                 visitor_type: type, visitor_name: name.trim(), member_id: memberId,
             });
             setVisit(res.data);
@@ -113,7 +116,7 @@ const KioskVisitor: React.FC<Props> = ({ recipientName, members, dueNow, activeV
         if (!visit || busy) return;
         setBusy(true);
         try {
-            await api.post(`/api/kiosk/visits/${visit.id}/check-out`, {});
+            await mine.post(`/api/kiosk/visits/${visit.id}/check-out`, {});
             setLeftMessage(true);
             onChanged();
             window.setTimeout(onClose, 2500);
@@ -128,7 +131,7 @@ const KioskVisitor: React.FC<Props> = ({ recipientName, members, dueNow, activeV
         if (!visit || !note.trim() || busy) return;
         setBusy(true);
         try {
-            await api.post(`/api/kiosk/visits/${visit.id}/note`, { content: note.trim() });
+            await mine.post(`/api/kiosk/visits/${visit.id}/note`, { content: note.trim() });
             setNoteSent(true);
             setNoteOpen(false);
             setNote('');
@@ -144,7 +147,7 @@ const KioskVisitor: React.FC<Props> = ({ recipientName, members, dueNow, activeV
         if (!visit || dueNow.length === 0 || busy) return;
         setBusy(true);
         try {
-            await api.post('/api/kiosk/intakes/confirm', { intake_ids: dueNow.map((i) => i.id), visit_id: visit.id });
+            await mine.post('/api/kiosk/intakes/confirm', { intake_ids: dueNow.map((i) => i.id), visit_id: visit.id });
             setMedsDone(true);
             onChanged();
         } catch {
@@ -158,7 +161,7 @@ const KioskVisitor: React.FC<Props> = ({ recipientName, members, dueNow, activeV
         if (!visit || busy || tickedIds.includes(taskId)) return;
         setBusy(true);
         try {
-            await api.post(`/api/kiosk/visits/${visit.id}/tasks/${taskId}/complete`, {});
+            await mine.post(`/api/kiosk/visits/${visit.id}/tasks/${taskId}/complete`, {});
             setTickedIds((ids) => [...ids, taskId]);
         } catch {
             setError(t('kiosk:visitor.error'));

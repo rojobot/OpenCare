@@ -573,6 +573,16 @@ CREATE TABLE kiosk_devices (
 );
 CREATE INDEX idx_kiosk_devices_circle ON kiosk_devices(circle_id);
 
+-- A tablet shared by a couple: the people it shows besides the one it was paired for.
+CREATE TABLE kiosk_device_people (
+    device_id UUID NOT NULL REFERENCES kiosk_devices(id) ON DELETE CASCADE,
+    circle_id UUID NOT NULL REFERENCES care_circles(id) ON DELETE CASCADE,
+    added_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (device_id, circle_id)
+);
+CREATE INDEX idx_kiosk_device_people_circle ON kiosk_device_people(circle_id);
+
 -- Visites declarees sur l'ecran patient (bouton "Visiteur") : qui est la,
 -- depuis quand, jusqu'a quand. Un professionnel peut laisser une note de
 -- passage sans jamais voir le reste des donnees du cercle.

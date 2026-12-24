@@ -94,7 +94,17 @@
     "ticked": "Bien. J'ai coché : {{name}}.",
     "askLater": "D'accord. Je vous le redemanderai un peu plus tard.",
     "notTicked": "D'accord. Je ne les ai pas cochées.",
-    "unsure": "Si vous n'êtes pas sûr, demandez à votre famille ou à votre pharmacien avant de les prendre. Je ne les ai pas cochées."
+    "unsure": "Si vous n'êtes pas sûr, demandez à votre famille ou à votre pharmacien avant de les prendre. Je ne les ai pas cochées.",
+    "askName": {
+      "morning": "{{name}}, avez-vous pris vos pilules du matin ?",
+      "midday": "{{name}}, avez-vous pris vos pilules du midi ?",
+      "evening": "{{name}}, avez-vous pris vos pilules du soir ?",
+      "bedtime": "{{name}}, avez-vous pris vos pilules du coucher ?"
+    },
+    "unclearName": "Je n'ai pas compris. {{name}}, les avez-vous prises ? Dites oui ou non, ou touchez l'écran.",
+    "whoSaid": "Qui a dit oui ? Dites votre prénom, ou touchez Oui.",
+    "other": "Ce sont les pilules de {{name}}, je ne les ai donc pas cochées. {{name}}, les avez-vous prises ?",
+    "tickedFor": "Bien. Pour {{name}}, j'ai coché : {{what}}."
   },
   "with": {
     "with": "en mangeant",
@@ -232,7 +242,9 @@
       "denied": "Le navigateur n'a pas autorisé le micro. Autorisez-le dans ses réglages pour cette page, puis réessayez.",
       "failed": "L'écoute n'a pas démarré. Rechargez la page et réessayez.",
       "language": "Rex ne comprend que l'anglais parlé. Mettez d'abord cet écran en anglais."
-    }
+    },
+    "hideHealth": "Cacher les détails de santé",
+    "hideHealthHint": "Pour une pièce où passent des visiteurs. Ni noms de médicaments, ni mesures, ni rendez-vous médicaux. La fiche d'urgence reste."
   },
   "ok": "Tout va bien",
   "savedOffline": "Pas d'internet en ce moment. Je l'ai gardé et je l'enverrai plus tard.",
@@ -254,7 +266,9 @@
     "not_good": "Pas très bien",
     "fine_reply": "Tant mieux. Bonne journée.",
     "not_good_reply": "J'ai prévenu votre famille. Si vous avez besoin d'aide maintenant, touchez le bouton rouge.",
-    "unclear": "Je n'ai pas compris. Est-ce que tout va bien ? Dites oui ou non, ou touchez l'écran."
+    "unclear": "Je n'ai pas compris. Est-ce que tout va bien ? Dites oui ou non, ou touchez l'écran.",
+    "askName": "{{name}}, est-ce que tout va bien ?",
+    "other": "J'aimerais que {{name}} me réponde. {{name}}, est-ce que tout va bien ?"
   },
   "doctor": {
     "button": "Pour mon médecin",
@@ -354,6 +368,31 @@
     "call": "Appeler {{name}}",
     "loading": "Je me prépare. La première fois prend une minute ou deux.",
     "denied": "Je n'ai pas encore le droit de vous entendre. Votre famille peut autoriser le micro. Vous pouvez écrire en attendant.",
-    "cannotHear": "Je ne peux pas encore vous entendre sur cette tablette. Vous pouvez écrire en attendant, ou demander à votre famille."
+    "cannotHear": "Je ne peux pas encore vous entendre sur cette tablette. Vous pouvez écrire en attendant, ou demander à votre famille.",
+    "or": "ou",
+    "whoWhy": "Qui a besoin d'aide, {{names}} ? Et qu'est-ce qui ne va pas ?",
+    "whoWhyTouch": "Qui a besoin d'aide, {{names}} ? Et qu'est-ce qui ne va pas ? Touchez l'écran pour me le dire.",
+    "whoOnly": "Est-ce {{names}} qui a besoin d'aide ?",
+    "whoTold": "Je leur ai dit que c'est {{name}}.",
+    "whoIs": "{{name}} a besoin d'aide.",
+    "whoTitle": "Qui a besoin d'aide ?"
+  },
+  "who": {
+    "page": "La page de qui",
+    "ok": "Qui va bien ?",
+    "okTitle": "Tout va bien",
+    "type": "Qui pose la question ?",
+    "typeTitle": "Demander à Rex",
+    "visitor": "À qui rendez-vous visite ?",
+    "visitorTitle": "Visiteur",
+    "both": "Nous deux",
+    "day": "Notre journée"
+  },
+  "hidden": {
+    "appointment": "Rendez-vous",
+    "dose_one": "{{count}} médicament. Son nom n'est pas affiché sur cette tablette.",
+    "dose_other": "{{count}} médicaments. Leurs noms ne sont pas affichés sur cette tablette.",
+    "title": "La santé n'est pas affichée sur cette tablette",
+    "hint": "Regardez sur une autre tablette, ou demandez à votre famille."
   }
 }

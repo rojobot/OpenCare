@@ -16,6 +16,16 @@ export const onSpeaking = (listener: Listener): (() => void) => { listeners.add(
 let current = 0;
 /** Resolves when the words have been said. Some Android voices never report the end: then after the time they need. */
 export function speak(text: string, loud = false): Promise<void> {
+    const said = say(text, loud);
+    last = said;
+    return said;
+}
+let last: Promise<void> = Promise.resolve();
+/** Waits for what is being said, so that a question does not cut off "I have ticked them off". */
+export async function whenQuiet(): Promise<void> {
+    for (let now = last; ; now = last) { await now; if (now === last) return; }
+}
+function say(text: string, loud: boolean): Promise<void> {
     const mine = ++current;
     const finish = (resolve: () => void) => () => {
         if (mine === current) { current += 1; listeners.forEach((l) => l(false)); }

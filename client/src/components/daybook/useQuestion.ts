@@ -13,8 +13,8 @@ export interface Question {
     text: string;
     /** Said when the answer was not clear. Without it this is news, not a question: said once. */
     unclear?: string;
-    /** Does what was said; false when it is no answer. */
-    take: (text: string) => boolean;
+    /** Does what was said; false when it is no answer; words when he has to ask something more first. */
+    take: (text: string) => boolean | string;
 }
 export interface QuestionState { key: string; listening: boolean; heard: string }
 
@@ -33,7 +33,7 @@ interface Options {
     /** Back to how it was before the question. */
     release: () => void;
 }
-interface Asked extends Question { tries: number; /** When the words had been said; 0 while he speaks. */ saidAt: number }
+interface Asked extends Question { tries: number; more: number; /** When the words had been said; 0 while he speaks. */ saidAt: number }
 
 export function useQuestion({ ears, hears, openEars, release }: Options) {
     const [state, setState] = useState<QuestionState | null>(null);
@@ -65,7 +65,7 @@ export function useQuestion({ ears, hears, openEars, release }: Options) {
     }, [ears, sayIt]);
 
     const ask = useCallback((question: Question) => {
-        const mine: Asked = { ...question, tries: 1, saidAt: 0 };
+        const mine: Asked = { ...question, tries: 1, more: 0, saidAt: 0 };
         current.current = mine;
         void sayIt(mine, mine.text);
         openEars();
@@ -75,7 +75,13 @@ export function useQuestion({ ears, hears, openEars, release }: Options) {
     const onText = useCallback((text: string): boolean => {
         const mine = current.current;
         if (!mine) return false;
-        if (mine.take(text)) { if (current.current === mine) end(); return true; }
+        const taken = mine.take(text);
+        if (typeof taken === 'string') {
+            // "Who said yes?" is asked twice at most.
+            if (current.current === mine && mine.more < TRIES) { mine.more += 1; void sayIt(mine, taken); } else end();
+            return true;
+        }
+        if (taken) { if (current.current === mine) end(); return true; }
         if (FOR_REX.test(text)) { drop(); return false; }
         if (mine.unclear && mine.tries < TRIES) { mine.tries += 1; void sayIt(mine, mine.unclear); } else end();
         return true;

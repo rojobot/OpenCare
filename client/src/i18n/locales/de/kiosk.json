@@ -199,7 +199,12 @@
     "removePin": "PIN entfernen",
     "pinSaved": "PIN gespeichert",
     "pinRemoved": "PIN entfernt",
-    "pinInvalid": "Die PIN muss aus 4 bis 8 Ziffern bestehen."
+    "pinInvalid": "Die PIN muss aus 4 bis 8 Ziffern bestehen.",
+    "alsoShows": "Zeigt auch",
+    "nobodyElse": "Sonst niemanden",
+    "shared": "Dieses Tablet zeigt jetzt beide Personen.",
+    "notShared": "Dieses Tablet zeigt wieder eine Person.",
+    "sharedWith": "Gemeinsam genutzt von {{names}}"
   },
   "visitor": {
     "button": "Besuch",

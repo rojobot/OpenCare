@@ -325,3 +325,24 @@
 .db-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(12 * var(--u)); margin-bottom: calc(18 * var(--u)); }
 .db-why h3 { grid-column: 1 / -1; font-size: calc(34 * var(--u)); font-weight: 800; }
 .db-why .db-btn { font-size: calc(28 * var(--u)); padding: 0 calc(10 * var(--u)); }
+
+/* A tablet shared by two: the name is always written, the colour repeats it. */
+.daybook { --who-0: #1F4E9E; --who-0-soft: #DDE7F7; --who-1: #6B3A8C; --who-1-soft: #EFE2F6; }
+.daybook[data-theme="dark"], .daybook[data-theme="night"] { --who-0: #9CC0F7; --who-0-soft: #17294A; --who-1: #D9B3F0; --who-1-soft: #35204A; }
+.daybook [data-who="0"] { --who: var(--who-0); --who-soft: var(--who-0-soft); }
+.daybook [data-who="1"] { --who: var(--who-1); --who-soft: var(--who-1-soft); }
+.db-who { display: inline-block; line-height: 1.15; font-style: normal; font-weight: 800; font-size: .86em; white-space: nowrap; margin-right: .5em; padding: 0 .5em; border-radius: .5em; color: var(--who); background: var(--who-soft); border: calc(2 * var(--u)) solid var(--who); }
+.db-moment header .db-who { margin-right: 0; flex: none; }
+/* Lines that are cut off at the end leave room for its frame. */
+.db-ellipsis:has(.db-who), .db-row div:has(.db-who), .db-note p:has(.db-who) { padding: calc(4 * var(--u)) 0; }
+.daybook[data-look] .db-btn.db-name { color: var(--who); background: var(--who-soft); border-color: var(--who); font-weight: 800; }
+.db-head.two { flex-wrap: wrap; }
+.db-switch { flex: none; }
+.daybook .db-switch .db-btn { min-height: calc(62 * var(--u)); padding: 0 calc(26 * var(--u)); font-size: calc(29 * var(--u)); }
+.daybook[data-look] .db-switch .db-btn[aria-pressed="true"] { background: var(--who); color: var(--card); }
+.db-moment .answers.two { grid-template-columns: 1fr 1fr; }
+.db-whose { grid-template-columns: auto 1fr 1fr; align-items: center; }
+.db-whose h3 { grid-column: auto; }
+/* Name and task share one line: two short lines rather than a word cut in half. */
+.db-check .name:has(.db-who) { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: calc(26 * var(--u)); line-height: 1.12; padding: calc(3 * var(--u)) 0; }
+.daybook .db-check:has(.db-who) { gap: calc(12 * var(--u)); }

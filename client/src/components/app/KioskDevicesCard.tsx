@@ -14,6 +14,9 @@ interface PairedDeviceRow {
     kind: 'kiosk' | 'phone';
     last_seen_at: string | null;
     created_at: string | null;
+    /** False when it was paired for the other person of the home. */
+    own?: boolean;
+    people?: { id: string; name: string | null }[];
 }
 
 interface PairingResult { code: string; kind: 'kiosk' | 'phone'; name: string; expires_at: string }
@@ -25,7 +28,7 @@ interface PairingResult { code: string; kind: 'kiosk' | 'phone'; name: string; e
  */
 const KioskDevicesCard: React.FC = () => {
     const { t, i18n } = useTranslation(['kiosk', 'common']);
-    const { canWriteContent } = useCircle();
+    const { canWriteContent, circles, activeCircle } = useCircle();
     const { showToast } = useToast();
 
     const [devices, setDevices] = useState<PairedDeviceRow[]>([]);
@@ -91,6 +94,18 @@ const KioskDevicesCard: React.FC = () => {
         try {
             await api.delete(`/api/kiosk/devices/${device.id}`);
             showToast({ title: t('kiosk:settings.revoked') });
+            await load();
+        } catch (err) {
+            showToast({ title: err instanceof Error ? err.message : t('common:states.error') });
+        }
+    };
+
+    // The other people this member looks after: one of them can share the tablet.
+    const others = circles.filter((c) => c.id !== activeCircle?.id && (c.role === 'admin' || c.role === 'family'));
+    const share = async (device: PairedDeviceRow, person: string) => {
+        try {
+            await api.put(`/api/kiosk/devices/${device.id}/people`, { person: person || null });
+            showToast({ title: t(person ? 'kiosk:settings.shared' : 'kiosk:settings.notShared') });
             await load();
         } catch (err) {
             showToast({ title: err instanceof Error ? err.message : t('common:states.error') });
@@ -172,6 +187,17 @@ const KioskDevicesCard: React.FC = () => {
                                                         <p className="text-micro text-muted-foreground">
                                                             {t(`kiosk:settings.kinds.${device.kind}`)} · {lastSeen(device.last_seen_at)}
                                                         </p>
+                                                        {device.own === false && <p className="text-micro text-muted-foreground">{t('kiosk:settings.sharedWith', { names: (device.people ?? []).map((p) => p.name).filter(Boolean).join(', ') })}</p>}
+                                                        {device.kind === 'kiosk' && device.own !== false && (others.length > 0 || (device.people?.length ?? 0) > 1) && (
+                                                            <label className="mt-1 flex flex-wrap items-center gap-2 text-micro text-muted-foreground">
+                                                                {t('kiosk:settings.alsoShows')}
+                                                                <select className="h-10 rounded-input border border-border bg-background px-2 text-caption text-foreground" value={device.people?.[1]?.id ?? ''} onChange={(e) => void share(device, e.target.value)}>
+                                                                    <option value="">{t('kiosk:settings.nobodyElse')}</option>
+                                                                    {others.map((c) => <option key={c.id} value={c.id}>{c.recipient_first_name || c.name}</option>)}
+                                                                    {device.people?.[1] && !others.some((c) => c.id === device.people?.[1].id) && <option value={device.people[1].id}>{device.people[1].name}</option>}
+                                                                </select>
+                                                            </label>
+                                                        )}
                                                     </div>
                                                     <Button
                                                         variant="ghost"

@@ -165,7 +165,15 @@ export async function acknowledgeHelp(circleId: string, id: string, userId: stri
         [circleId, id, userId]
     );
     const row = (result.rows[0] as HelpRequestRow | undefined) ?? null;
-    if (row) await broadcastToCircle(circleId, { type: 'update', entity: 'help_requests', action: 'updated' });
+    if (row) {
+        await broadcastToCircle(circleId, { type: 'update', entity: 'help_requests', action: 'updated' });
+        // A call from a shared tablet stands in both circles: one answer is enough for both.
+        const { rows } = await query(
+            `UPDATE help_requests h SET acknowledged_at = CURRENT_TIMESTAMP, acknowledged_by = $2 FROM journal_entries j, journal_entries mine
+             WHERE j.id = h.journal_entry_id AND mine.id = $1 AND h.acknowledged_at IS NULL AND mine.data->>'call_id' IS NOT NULL
+               AND j.data->>'call_id' = mine.data->>'call_id' RETURNING h.circle_id`, [row.journal_entry_id, userId]);
+        for (const other of rows as { circle_id: string }[]) await broadcastToCircle(other.circle_id, { type: 'update', entity: 'help_requests', action: 'updated' });
+    }
     return row;
 }
 

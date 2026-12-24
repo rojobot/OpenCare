@@ -21,6 +21,8 @@ export interface KioskDevice {
     name: string;
     kind: KioskDeviceKind;
     settings: Record<string, unknown>;
+    /** Everybody this tablet shows; the first is `circle_id`, for whom it was paired. */
+    people: string[];
 }
 
 export interface KioskRequest extends CircleRequest {
@@ -36,10 +38,14 @@ export async function resolveKioskDevice(token: string): Promise<KioskDevice | n
     const result = await query(
         `UPDATE kiosk_devices SET last_seen_at = NOW()
          WHERE token = $1 AND revoked_at IS NULL
-         RETURNING id, circle_id, name, kind, settings`,
+         RETURNING id, circle_id, name, kind, settings,
+             ARRAY(SELECT p.circle_id::text FROM kiosk_device_people p WHERE p.device_id = kiosk_devices.id AND p.circle_id <> kiosk_devices.circle_id ORDER BY p.added_at) AS others`,
         [token]
     );
-    return (result.rows[0] as KioskDevice | undefined) ?? null;
+    const row = result.rows[0] as (Omit<KioskDevice, 'people'> & { others?: string[] }) | undefined;
+    if (!row) return null;
+    const { others, ...device } = row;
+    return { ...device, people: [device.circle_id, ...(others ?? [])] };
 }
 
 /**
@@ -56,7 +62,10 @@ export const kioskOrMember = () => async (req: KioskRequest, res: Response, next
                 return res.status(401).json({ success: false, error: 'Invalid kiosk token' });
             }
             req.kioskDevice = device;
-            req.circleId = device.circle_id;
+            // A shared tablet says whose page or tick this is. Only the people it was given count.
+            const person = req.headers['x-kiosk-person'];
+            if (person !== undefined && !device.people.includes(String(person))) return res.status(403).json({ success: false, error: 'Not a person of this tablet' });
+            req.circleId = person === undefined ? device.circle_id : String(person);
             return next();
         } catch {
             return res.status(500).json({ success: false, error: 'Internal server error' });

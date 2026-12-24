@@ -24,6 +24,7 @@ export type WsEntity =
     | 'tasks'
     | 'shopping'
     | 'tablet_messages'
+    | 'tablet_questions'
     | 'info_lists'
     | 'around'
     | 'messages'
@@ -159,7 +160,8 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
                     // Les mises à jour d'un autre cercle que le cercle actif sont ignorées
                     // (les entités par utilisateur, comme les notifications, n'ont pas de circleId).
                     const activeCircle = api.getCircleId();
-                    if (msg.circleId && activeCircle && msg.circleId !== activeCircle) {
+                    // A paired tablet is only told about its own people.
+                    if (user && msg.circleId && activeCircle && msg.circleId !== activeCircle) {
                         return;
                     }
                     notify(msg.entity);

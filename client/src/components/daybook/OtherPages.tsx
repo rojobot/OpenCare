@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookOpenText, Check, ChevronLeft, ChevronRight, Clock, FileHeart, Hand, Moon, Phone, Plus, RadioTower, ShoppingBasket, Stethoscope, StickyNote, Sun, Sunset, TriangleAlert, UserRound, Volume2 } from 'lucide-react';
+import { BookOpenText, Check, ChevronLeft, ChevronRight, Clock, EyeOff, FileHeart, Hand, Moon, Phone, Plus, RadioTower, ShoppingBasket, Stethoscope, StickyNote, Sun, Sunset, TriangleAlert, UserRound, Volume2 } from 'lucide-react';
 import { formatClock, intlLocale } from '../../i18n/format';
 import { formatAmount } from '../../lib/medications';
 import { formatVital, type UnitSystem } from '../../lib/units';
 import { packPages, pillPeriod, readTitle, type BookPerson, type BookShoppingItem, type BookVisit, type PillPeriod } from '../../lib/dayBook';
 import { InfoPage } from './MorePages';
-import { dayMonth, firstName, medicineName, OfflineLine, PageHead, sameDay, u, usePages, useUpright, weekday, type PageProps } from './shared';
+import { dayMonth, firstName, medicineName, OfflineLine, PageHead, sameDay, u, usePages, useUpright, weekday, Who, type PageProps } from './shared';
 
 /** Height of a medicine line in drawing pixels: its words wrap, they are never shortened. */
 const medicineHeight = (name: string, how: string): number => Math.max(50, 32 * Math.max(Math.ceil(name.length / 19), Math.ceil(how.length / 21)) + 4);
@@ -139,6 +139,20 @@ export const HealthPage: React.FC<PageProps & { name: string; units: UnitSystem;
     );
 };
 
+/** Health on a tablet in a room with visitors: only the emergency sheet, which rescuers need. */
+export const HiddenPage: React.FC<PageProps & { onEmergency: () => void }> = (props) => {
+    const { t } = useTranslation('daybook');
+    return (
+        <>
+            <PageHead {...props} />
+            <div className="db-title"><h1>{t('daybook:health.title')}</h1></div>
+            <div className="db-empty"><EyeOff style={u(100)} aria-hidden="true" /><b>{t('daybook:hidden.title')}</b><p>{t('daybook:hidden.hint')}</p>
+                <button type="button" className="db-btn" onClick={props.onEmergency}><FileHeart style={u(38)} aria-hidden="true" />{t('daybook:health.emergency')}</button>
+            </div>
+        </>
+    );
+};
+
 // ── Notes, with the shopping list behind its own button ──
 interface NotesProps extends PageProps {
     shopping: boolean;
@@ -173,7 +187,7 @@ export const NotesPage: React.FC<NotesProps> = (props) => {
                 {shown.length === 0 && <p className="db-empty"><StickyNote style={u(80)} aria-hidden="true" />{t('daybook:notes.empty')}</p>}
                 {shown.map((note) => (
                     <div key={note.id} className="db-card db-note">
-                        <p>{note.content}</p>
+                        <p><Who who={note.who} />{note.content}</p>
                         <small>{firstName(note.author_name)}, {sameDay(new Date(note.created_at), props.now) ? t('daybook:today') : dayMonth(new Date(note.created_at))}</small>
                     </div>
                 ))}
@@ -318,7 +332,7 @@ export const NightPage: React.FC<PageProps & { ears: 'on' | 'failed' | 'off' }> 
                         <div className="db-card">
                             <b>{t('daybook:night.tomorrow', { day: weekday(morning) })}</b>
                             {first.length === 0 && <p>{t('daybook:night.nothing')}</p>}
-                            {first.map((e) => <p key={`${e.id}-${e.start_time}`} className="db-ellipsis">{formatClock(e.start_time)}  {e.title}</p>)}
+                            {first.map((e) => <p key={`${e.id}-${e.start_time}`} className="db-ellipsis">{formatClock(e.start_time)}  <Who who={e.who} />{e.title}</p>)}
                         </div>
                     )}
                     <div className="db-row" style={{ color: 'var(--quiet)' }}><Hand style={u(44)} aria-hidden="true" /><div>{t(ears === 'on' ? 'daybook:night.listening' : ears === 'failed' ? 'daybook:night.deaf' : 'daybook:night.help')}</div></div>

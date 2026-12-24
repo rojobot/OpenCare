@@ -12,7 +12,8 @@ import { loadTodaySnapshot } from '../lib/todaySnapshot';
 import { getPublicSettings } from '../lib/circleSettings';
 import { loadCarePlan, filledSections } from '../lib/carePlan';
 import { loadEmergencySheet } from '../lib/emergencySheet';
-import { addReason, cleanReason, helpHow, helpStatus, sendHelp, sendSafe } from '../lib/helpSignal';
+import { addReason, addWho, cleanReason, helpHow, helpStatus, sendHelp, sendSafe } from '../lib/helpSignal';
+import { loadPeople, placeName } from '../lib/tabletPeople';
 import { fetchImmichRandomPhoto } from '../services/integrations/immich';
 import { checkIn, checkOut, addVisitNote, VISITOR_TYPES, VisitorType } from '../lib/visits';
 import { VISITOR_TASK_ROLE, kioskTaskScope } from '../lib/taskRoles';
@@ -88,6 +89,9 @@ async function getPinHash(circleId: string): Promise<string | null> {
     return (result.rows[0]?.hash as string | null) ?? null;
 }
 
+/** Whom a call for help is for: the person the screen named, or everybody who uses it. */
+const helpCircles = (req: KioskRequest): string[] => (req.headers['x-kiosk-person'] === undefined && req.kioskDevice ? req.kioskDevice.people : [req.circleId!]);
+
 const publicDevice = (d: { id: string; name: string; kind: string; settings?: unknown }) => ({
     id: d.id, name: d.name, kind: d.kind, settings: d.settings ?? {},
 });
@@ -155,8 +159,8 @@ router.get('/today', kioskOrMember(), allowDeviceOr(...HEALTH_READER_ROLES), asy
     try {
         const circleId = req.circleId!;
         // The same snapshot feeds the "Ask me" companion (lib/todaySnapshot).
-        const [snapshot, pinHash, settings] = await Promise.all([
-            loadTodaySnapshot(circleId), getPinHash(circleId), getPublicSettings(circleId),
+        const [snapshot, pinHash, settings, people] = await Promise.all([
+            loadTodaySnapshot(circleId), getPinHash(req.kioskDevice?.circle_id ?? circleId), getPublicSettings(circleId), req.kioskDevice ? loadPeople(req.kioskDevice.people) : [],
         ]);
         res.json({
             success: true,
@@ -165,6 +169,8 @@ router.get('/today', kioskOrMember(), allowDeviceOr(...HEALTH_READER_ROLES), asy
                 // Caregiver settings and leaving the screen are protected by a PIN when one is set.
                 pin_required: Boolean(pinHash),
                 device: req.kioskDevice ? publicDevice(req.kioskDevice) : null,
+                // More than one: a shared tablet. Each person's page is asked for with X-Kiosk-Person.
+                people: people.map((p) => ({ id: p.circle_id, name: p.first_name })),
                 // Systeme d'unites du cercle : la meteo de l'ecran s'affiche en °F ou en °C.
                 unit_system: settings.unit_system,
             },
@@ -178,8 +184,8 @@ router.get('/today', kioskOrMember(), allowDeviceOr(...HEALTH_READER_ROLES), asy
 // GET /api/kiosk/help : how the last call for help stands (last hour), so that the tablet can say so.
 router.get('/help', kioskOrMember(), allowDeviceOr(...JOURNAL_WRITER_ROLES), async (req: KioskRequest, res: Response) => {
     try {
-        const status = await helpStatus(req.circleId!);
-        res.json({ success: true, data: status && { told: status.told, reason: status.reason, seen_by: status.seen_by } });
+        const status = await helpStatus(helpCircles(req));
+        res.json({ success: true, data: status && { told: status.told, reason: status.reason, seen_by: status.seen_by, who: status.who } });
     } catch (error) {
         console.error('Kiosk help status error:', error);
         res.status(500).json({ success: false, error: 'Internal server error' });
@@ -191,6 +197,7 @@ router.get('/help', kioskOrMember(), allowDeviceOr(...JOURNAL_WRITER_ROLES), asy
 // 'help'      -> journal entry of type 'incident' + urgent notification to every
 //                member of the circle (in-app + web push via createNotification).
 // 'help_reason' -> what is wrong, added to that call and sent to the same people.
+// 'help_who' -> on a shared tablet, which of the two needs help.
 // 'hydration' -> journal entry of type 'note' (heat episode hydration check-in),
 //                no notification.
 // A patient device is accepted; a member session needs a journal-writer role.
@@ -200,17 +207,25 @@ router.post('/status', kioskOrMember(), allowDeviceOr(...JOURNAL_WRITER_ROLES), 
         if (req.body?.kind === 'help' || req.body?.kind === 'safe') {
             const source = req.kioskDevice?.kind ?? 'kiosk';
             const [sender, lang] = await Promise.all([kioskSender(req), screenLanguage(req)]);
-            if (req.body.kind === 'safe') return res.json({ success: true, data: { told: await sendSafe(req.circleId!, source, sender, lang) } });
-            const entry = await sendHelp({ circleId: req.circleId!, source, sender, lang, how: helpHow(req.body.how) });
-            await broadcastToCircle(req.circleId!, { type: 'update', entity: 'journal', action: 'created' });
+            if (req.body.kind === 'safe') return res.json({ success: true, data: { told: await sendSafe(helpCircles(req), source, sender, lang) } });
+            const circles = helpCircles(req);
+            const entry = await sendHelp({ circles, source, sender, lang, how: helpHow(req.body.how), place: placeName(req.kioskDevice?.name) });
+            for (const id of circles) await broadcastToCircle(id, { type: 'update', entity: 'journal', action: 'created' });
             return res.json({ success: true, data: { ...entry, told: entry.data?.told ?? [], photos: [] } });
         }
         if (req.body?.kind === 'help_reason') {
             const reason = cleanReason(req.body.reason);
             if (!reason) return res.status(400).json({ success: false, error: 'Invalid reason' });
             // What the tablet shows is what the family got.
-            if (!(await addReason(req.circleId!, reason, req.body.voice === true, await screenLanguage(req)))) return res.status(404).json({ success: false, error: 'No recent call for help' });
+            if (!(await addReason(helpCircles(req), reason, req.body.voice === true, await screenLanguage(req)))) return res.status(404).json({ success: false, error: 'No recent call for help' });
             return res.json({ success: true, data: { reason } });
+        }
+        if (req.body?.kind === 'help_who') {
+            const people = req.kioskDevice?.people ?? [];
+            const person = String(req.body.person ?? '');
+            if (!people.includes(person)) return res.status(400).json({ success: false, error: 'Invalid person' });
+            const who = await addWho(people, person, await screenLanguage(req));
+            return who ? res.json({ success: true, data: { who } }) : res.status(404).json({ success: false, error: 'No recent call for help' });
         }
         const kind = req.body?.kind as KioskStatusKind;
         if (kind !== 'ok' && kind !== 'hydration') {
@@ -459,7 +474,7 @@ router.get('/photo', kioskOrMember(), async (req: KioskRequest, res: Response) =
 // leaving the screen. { pin } -> { ok, configured }. Rate limited in app.ts.
 router.post('/pin/verify', kioskOrMember(), async (req: KioskRequest, res: Response) => {
     try {
-        const hash = await getPinHash(req.circleId!);
+        const hash = await getPinHash(req.kioskDevice?.circle_id ?? req.circleId!);
         if (!hash) {
             return res.json({ success: true, data: { ok: true, configured: false } });
         }
@@ -517,7 +532,7 @@ router.put('/device/settings', kioskOrMember(), requireDevice, async (req: Kiosk
 router.post('/device/unpair', kioskOrMember(), requireDevice, async (req: KioskRequest, res: Response) => {
     try {
         await query('UPDATE kiosk_devices SET revoked_at = NOW() WHERE id = $1', [req.kioskDevice!.id]);
-        await broadcastToCircle(req.circleId!, { type: 'update', entity: 'circle', action: 'updated' });
+        for (const id of req.kioskDevice!.people) await broadcastToCircle(id, { type: 'update', entity: 'circle', action: 'updated' });
         res.json({ success: true, data: {} });
     } catch (error) {
         console.error('Kiosk unpair error:', error);
@@ -536,9 +551,13 @@ router.get('/devices', ...manage, async (req: CircleRequest, res: Response) => {
     try {
         const [devices, pinHash] = await Promise.all([
             query(
-                `SELECT id, name, kind, last_seen_at, created_at
-                 FROM kiosk_devices WHERE circle_id = $1 AND revoked_at IS NULL
-                 ORDER BY created_at`,
+                `SELECT d.id, d.name, d.kind, d.last_seen_at, d.created_at, d.circle_id = $1 AS own,
+                     (SELECT COALESCE(json_agg(json_build_object('id', c.circle_id, 'name', r.first_name) ORDER BY c.at NULLS FIRST), '[]'::json)
+                      FROM (SELECT d.circle_id, NULL::timestamp AS at UNION ALL SELECT p.circle_id, p.added_at FROM kiosk_device_people p WHERE p.device_id = d.id) c
+                      LEFT JOIN care_recipients r ON r.circle_id = c.circle_id) AS people
+                 FROM kiosk_devices d
+                 WHERE d.revoked_at IS NULL AND (d.circle_id = $1 OR EXISTS (SELECT 1 FROM kiosk_device_people p WHERE p.device_id = d.id AND p.circle_id = $1))
+                 ORDER BY d.created_at`,
                 [req.circleId]
             ),
             getPinHash(req.circleId!),
@@ -577,6 +596,45 @@ router.post('/devices/pairing', ...manage, async (req: CircleRequest, res: Respo
     }
 });
 
+// PUT /api/kiosk/devices/:id/people { person: circle id | null } : a tablet for a couple.
+// Whoever adds the other person must manage both circles: the tablet then shows both.
+const CIRCLE_ID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+router.put('/devices/:id/people', ...manage, async (req: CircleRequest, res: Response) => {
+    const person: unknown = req.body?.person ?? null;
+    if (!CIRCLE_ID_RE.test(String(req.params.id)) || (person !== null && (typeof person !== 'string' || !CIRCLE_ID_RE.test(person) || person === req.circleId))) {
+        return res.status(400).json({ success: false, error: 'Invalid request' });
+    }
+    const client = await getClient();
+    try {
+        await client.query('BEGIN');
+        const device = await client.query(`SELECT id FROM kiosk_devices WHERE id = $1 AND circle_id = $2 AND kind = 'kiosk' AND revoked_at IS NULL FOR UPDATE`, [req.params.id, req.circleId]);
+        if (!device.rows[0]) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ success: false, error: 'Not found' });
+        }
+        if (person !== null) {
+            const role = await client.query(`SELECT 1 FROM circle_members WHERE circle_id = $1 AND user_id = $2 AND role IN ('admin', 'family')`, [person, req.userId]);
+            if (!role.rows[0]) {
+                await client.query('ROLLBACK');
+                return res.status(403).json({ success: false, error: 'You must manage both circles' });
+            }
+        }
+        // One other person at most: a couple.
+        const before = await client.query('DELETE FROM kiosk_device_people WHERE device_id = $1 RETURNING circle_id', [req.params.id]);
+        if (person !== null) await client.query('INSERT INTO kiosk_device_people (device_id, circle_id, added_by) VALUES ($1, $2, $3)', [req.params.id, person, req.userId]);
+        await client.query('COMMIT');
+        const told = new Set<string>([req.circleId!, ...(person ? [person as string] : []), ...(before.rows as { circle_id: string }[]).map((x) => x.circle_id)]);
+        for (const id of told) await broadcastToCircle(id, { type: 'update', entity: 'circle', action: 'updated' });
+        res.json({ success: true, data: {} });
+    } catch (error) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        console.error('Kiosk people error:', error);
+        res.status(500).json({ success: false, error: 'Internal server error' });
+    } finally {
+        client.release();
+    }
+});
+
 // DELETE /api/kiosk/devices/:id : revoke a device (its token stops working at once).
 router.delete('/devices/:id', ...manage, async (req: CircleRequest, res: Response) => {
     try {
@@ -587,7 +645,10 @@ router.delete('/devices/:id', ...manage, async (req: CircleRequest, res: Respons
             [req.params.id, req.circleId]
         );
         if (result.rows.length === 0) {
-            return res.status(404).json({ success: false, error: 'Not found' });
+            // Paired for the other person: it only stops showing this one.
+            const shared = await query('DELETE FROM kiosk_device_people WHERE device_id = $1 AND circle_id = $2 RETURNING device_id', [req.params.id, req.circleId]);
+            if (shared.rows.length === 0) return res.status(404).json({ success: false, error: 'Not found' });
+            await broadcastToCircle(req.circleId!, { type: 'update', entity: 'circle', action: 'updated' });
         }
         res.json({ success: true, data: {} });
     } catch (error) {

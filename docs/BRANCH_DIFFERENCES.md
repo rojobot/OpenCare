@@ -44,6 +44,22 @@ On an English screen, touch Talk and speak. The microphone is on only until that
 - **A call for help** ("Rex, help", "I've fallen", "chest pain") tells the family at once, shows the emergency number, and keeps trying without a connection. Then he says who was told, asks what is wrong (by voice or six large buttons) and sends that on, and says so when somebody in the family touches "I'm on it". Until then he repeats every two minutes, three times, that nobody has answered. The red button does the same. A neighbour is told that help is needed, not what for. "I'm OK" sends a second message and never takes back the first. It can miss or mishear a call, and does not replace an emergency button.
 - **The AI can only talk.** It cannot reach any action. Its answers are checked for advice, promises, money and numbers that are not in the facts.
 
+### Tablets shared by a couple
+
+In OpenCare a tablet belongs to one person. In this branch a tablet can show two people, and a home can have several such tablets.
+
+- **To share a tablet:** Settings, Kiosk mode, "Also shows". It takes somebody who is admin or family in both circles. The records stay in two circles: nothing is merged. A shared tablet always uses the Day Book layout. Phones cannot be shared.
+- **Today shows both,** with a name on every line. What both have, such as the same visitor at the same time, is one line without a name. Health and My information show one person at a time, chosen by name. New shopping items go on the list of the person the tablet was paired for.
+- **Pills are asked one person at a time, by name:** "Joan, did you take your morning pills?" Rex cannot tell two voices apart. A spoken yes counts only with the right name in it; otherwise he asks who said it. A touch on the card also counts. Names are matched by sound when nothing else was said, never when both names sound alike.
+- **Rex** answers questions for both, by name. Before he ticks, sends or notes something for the doctor he asks for whom, unless a name was said.
+- **A call for help** goes out at once as "Joan or Ken", with the tablet's name ("Bathroom"). Then he asks who needs help and what is wrong. It stands in both circles, and one "I'm on it" answers both. Two tablets that hear the same shout send one call.
+- **"All is well",** a visitor, and typing to Rex first ask for whom.
+- **Quiet mornings:** a touch on a shared tablet no longer counts as a sign of life, because it may be the other person's. Ticks, "All is well" and the answer to "Joan, are you all right?" do.
+- **One tablet speaks.** With several tablets in the home, the one touched last asks the question and listens, and the others only show it. An answer on one clears it on all. If a tablet cannot reach the server, it speaks. Which one speaks is kept in memory, so it works with one server process.
+- **"Hide health details"** in a tablet's settings is for rooms with visitors: no names of medicines, readings, medical appointments or the family's lists, on the page or from Rex, and no AI. The emergency sheet stays.
+
+New: table `kiosk_device_people`, the header `X-Kiosk-Person`, `lib/tabletPeople.ts` and `lib/tabletVoice.ts` on the server, `lib/household.ts` and `components/daybook/useHomes.ts` on the client.
+
 To set it up: run `node scripts/get-speech-model.mjs` once on the server (about 40 MB), and open the tablet page over https, because browsers allow a microphone only there. `SPEECH_DIR` changes where the files are kept.
 
 What the family can now do in OpenCare:

@@ -94,7 +94,17 @@
     "ticked": "Gut. Ich habe abgehakt: {{name}}.",
     "askLater": "In Ordnung. Ich frage Sie etwas später noch einmal.",
     "notTicked": "In Ordnung. Ich habe sie nicht abgehakt.",
-    "unsure": "Wenn Sie nicht sicher sind, fragen Sie bitte Ihre Familie oder Ihre Apotheke, bevor Sie sie nehmen. Ich habe sie nicht abgehakt."
+    "unsure": "Wenn Sie nicht sicher sind, fragen Sie bitte Ihre Familie oder Ihre Apotheke, bevor Sie sie nehmen. Ich habe sie nicht abgehakt.",
+    "askName": {
+      "morning": "{{name}}, haben Sie Ihre Tabletten am Morgen genommen?",
+      "midday": "{{name}}, haben Sie Ihre Tabletten am Mittag genommen?",
+      "evening": "{{name}}, haben Sie Ihre Tabletten am Abend genommen?",
+      "bedtime": "{{name}}, haben Sie Ihre Tabletten zur Nacht genommen?"
+    },
+    "unclearName": "Das habe ich nicht verstanden. {{name}}, haben Sie sie genommen? Sagen Sie Ja oder Nein, oder berühren Sie den Bildschirm.",
+    "whoSaid": "Wer hat Ja gesagt? Sagen Sie bitte Ihren Namen, oder tippen Sie auf Ja.",
+    "other": "Das sind die Tabletten von {{name}}, ich habe sie also nicht abgehakt. {{name}}, haben Sie sie genommen?",
+    "tickedFor": "Gut. Für {{name}} habe ich abgehakt: {{what}}."
   },
   "with": {
     "with": "zum Essen",
@@ -232,7 +242,9 @@
       "denied": "Der Browser hat das Mikrofon nicht erlaubt. Erlauben Sie es in seinen Einstellungen für diese Seite.",
       "failed": "Das Zuhören hat nicht begonnen. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
       "language": "Rex versteht nur gesprochenes Englisch. Stellen Sie diesen Bildschirm zuerst auf Englisch."
-    }
+    },
+    "hideHealth": "Gesundheitsangaben verbergen",
+    "hideHealthHint": "Für einen Raum mit Besuch. Keine Namen von Medikamenten, keine Messwerte, keine Arzttermine. Das Notfallblatt bleibt."
   },
   "ok": "Alles in Ordnung",
   "savedOffline": "Gerade kein Internet. Ich habe es gespeichert und sende es später.",
@@ -254,7 +266,9 @@
     "not_good": "Nicht so gut",
     "fine_reply": "Das freut mich. Einen schönen Tag.",
     "not_good_reply": "Ich habe es Ihrer Familie gesagt. Wenn Sie jetzt Hilfe brauchen, tippen Sie auf den roten Knopf.",
-    "unclear": "Das habe ich nicht verstanden. Geht es Ihnen gut? Sagen Sie Ja oder Nein, oder berühren Sie den Bildschirm."
+    "unclear": "Das habe ich nicht verstanden. Geht es Ihnen gut? Sagen Sie Ja oder Nein, oder berühren Sie den Bildschirm.",
+    "askName": "{{name}}, geht es Ihnen gut?",
+    "other": "Ich möchte es von {{name}} hören. {{name}}, geht es Ihnen gut?"
   },
   "doctor": {
     "button": "Für die Arztpraxis",
@@ -354,6 +368,31 @@
     "call": "{{name}} anrufen",
     "loading": "Ich mache mich bereit. Beim ersten Mal dauert es ein bis zwei Minuten.",
     "denied": "Ich darf Sie noch nicht hören. Ihre Familie kann das Mikrofon erlauben. Sie können solange tippen.",
-    "cannotHear": "Ich kann Sie auf diesem Tablet noch nicht hören. Sie können solange tippen oder Ihre Familie fragen."
+    "cannotHear": "Ich kann Sie auf diesem Tablet noch nicht hören. Sie können solange tippen oder Ihre Familie fragen.",
+    "or": "oder",
+    "whoWhy": "Wer braucht Hilfe, {{names}}? Und was ist los?",
+    "whoWhyTouch": "Wer braucht Hilfe, {{names}}? Und was ist los? Tippen Sie auf den Bildschirm.",
+    "whoOnly": "Braucht {{names}} Hilfe?",
+    "whoTold": "Ich habe gesagt, dass es um {{name}} geht.",
+    "whoIs": "{{name}} braucht Hilfe.",
+    "whoTitle": "Wer braucht Hilfe?"
+  },
+  "who": {
+    "page": "Wessen Seite",
+    "ok": "Wem geht es gut?",
+    "okTitle": "Alles in Ordnung",
+    "type": "Wer fragt?",
+    "typeTitle": "Rex fragen",
+    "visitor": "Wen besuchen Sie?",
+    "visitorTitle": "Besuch",
+    "both": "Uns beiden",
+    "day": "Unser Tag"
+  },
+  "hidden": {
+    "appointment": "Termin",
+    "dose_one": "{{count}} Medikament. Der Name wird auf diesem Tablet nicht gezeigt.",
+    "dose_other": "{{count}} Medikamente. Die Namen werden auf diesem Tablet nicht gezeigt.",
+    "title": "Gesundheit wird auf diesem Tablet nicht gezeigt",
+    "hint": "Sehen Sie auf einem anderen Tablet nach, oder fragen Sie Ihre Familie."
   }
 }

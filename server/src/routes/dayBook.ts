@@ -2,7 +2,8 @@ import { Router, Response } from 'express';
 import { query, getClient } from '../db';
 import { CARE_WORKER_ROLES, CircleRole } from '../middleware/circle';
 import { allowDeviceOr, kioskOrMember, kioskSender, requireDevice, KioskRequest } from '../middleware/kioskDevice';
-import { broadcastToCircle } from '../lib/broadcaster';
+import { broadcastToCircle, connectedDevices } from '../lib/broadcaster';
+import { answeredFor, claimVoice, markAnswered, touched } from '../lib/tabletVoice';
 import { logChange, type ChangeSource } from '../lib/changeLog';
 import { applyIntakeStatus, fetchIntakeForUpdate } from '../lib/intakes';
 import { loadDayBook, ROUTINE_CATEGORY, tickedAt } from '../lib/dayBook';
@@ -154,6 +155,8 @@ router.post('/shopping/:id/undo', kioskOrMember(), allowDeviceOr(...WRITERS), as
 // The screen was touched. Sent at most every half hour, it feeds the quiet-day checks.
 router.post('/alive', kioskOrMember(), requireDevice, async (req: KioskRequest, res: Response) => {
     try {
+        // On a shared tablet a touch may be the other person's. It must not hide that one of them is unwell.
+        if (req.kioskDevice!.people.length > 1) return res.json({ success: true });
         await query(`INSERT INTO presence_signals (circle_id, source, kind, payload) VALUES ($1, 'tablet', 'touch', $2)`,
             [req.circleId, JSON.stringify({ device_id: req.kioskDevice!.id })]);
         return res.json({ success: true });
@@ -161,6 +164,27 @@ router.post('/alive', kioskOrMember(), requireDevice, async (req: KioskRequest, 
         return fail(res, 'alive', error);
     }
 });
+
+// ── Several tablets in one home: which one speaks (lib/tabletVoice) ──
+const QUESTION_RE = /^[\w:|.# -]{1,160}$/;
+router.post('/voice/claim', kioskOrMember(), requireDevice, (req: KioskRequest, res: Response) => {
+    const question = String(req.body?.question ?? '');
+    if (!QUESTION_RE.test(question)) return res.status(400).json({ success: false, error: 'Invalid question' });
+    const { id, people } = req.kioskDevice!;
+    // His name is heard by the whole home, whichever person each tablet was paired for.
+    const home = question === 'name' ? [...people].sort()[0] : req.circleId!;
+    const others = [...new Set(people.flatMap(connectedDevices))];
+    return res.json({ success: true, data: claimVoice(`${home}:${question}`, id, others, req.body?.last === true) });
+});
+router.post('/voice/touch', kioskOrMember(), requireDevice, (req: KioskRequest, res: Response) => { touched(req.kioskDevice!.id); return res.json({ success: true }); });
+router.post('/voice/answered', kioskOrMember(), requireDevice, async (req: KioskRequest, res: Response) => {
+    const question = String(req.body?.question ?? '');
+    if (!QUESTION_RE.test(question)) return res.status(400).json({ success: false, error: 'Invalid question' });
+    markAnswered(req.circleId!, question);
+    await broadcastToCircle(req.circleId!, { type: 'update', entity: 'tablet_questions', action: 'updated' });
+    return res.json({ success: true });
+});
+router.get('/voice/answered', kioskOrMember(), requireDevice, (req: KioskRequest, res: Response) => res.json({ success: true, data: req.kioskDevice!.people.flatMap((id) => answeredFor(id)) }));
 
 router.post('/checkin', kioskOrMember(), allowDeviceOr(...WRITERS), async (req: KioskRequest, res: Response) => {
     const answer = req.body?.answer;

@@ -25,7 +25,9 @@ export type WsEntity =
     | 'heatwave'
     | 'visits'
     | 'care_plan'
-    | 'help_requests';
+    | 'help_requests'
+    /** A question answered on one of several tablets: the others take their card away. */
+    | 'tablet_questions';
 
 export type WsAction = 'created' | 'updated' | 'deleted' | 'synced';
 
@@ -60,7 +62,13 @@ export const clients = new Map<string, Set<WebSocket>>();
  */
 export const deviceClients = new Map<string, Set<WebSocket>>();
 
-export const registerDeviceSocket = (circleId: string, ws: WebSocket): void => {
+/** Which tablet is at the other end. */
+const deviceOf = new WeakMap<WebSocket, string>();
+export const connectedDevices = (circleId: string): string[] =>
+    [...new Set([...(deviceClients.get(circleId) ?? [])].filter((ws) => ws.readyState === WebSocket.OPEN).map((ws) => deviceOf.get(ws)).filter((id): id is string => Boolean(id)))];
+
+export const registerDeviceSocket = (circleId: string, ws: WebSocket, deviceId?: string): void => {
+    if (deviceId) deviceOf.set(ws, deviceId);
     if (!deviceClients.has(circleId)) deviceClients.set(circleId, new Set());
     deviceClients.get(circleId)!.add(ws);
 };

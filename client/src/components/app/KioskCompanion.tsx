@@ -69,6 +69,8 @@ const QUICK_QUESTIONS: Array<{ key: 'meds' | 'visitors' | 'appointments' | 'date
 ];
 
 interface KioskCompanionProps {
+    /** On a shared tablet: who is typing. */
+    person?: string | null;
     recipientName: string;
     /** L'IA du cercle est configuree : conversation libre en plus des questions pratiques. */
     aiEnabled: boolean;
@@ -80,7 +82,8 @@ interface KioskCompanionProps {
     onClose: () => void;
 }
 
-const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnabled, browserSpeech, typeOnly = false, fontScale, onClose }) => {
+const KioskCompanion: React.FC<KioskCompanionProps> = ({ person, recipientName, aiEnabled, browserSpeech, typeOnly = false, fontScale, onClose }) => {
+    const mine = api.as(person);
     const { t } = useTranslation(['companion']);
     // Dictee et voix dans la langue de l'ecran (fr-FR, en-US, es-ES...).
     const speechLang = intlLocale();
@@ -160,7 +163,7 @@ const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnable
         setPhase('thinking');
         setNotice('');
         try {
-            const res = await api.post<CompanionResponse>('/api/companion/message', { messages: history });
+            const res = await mine.post<CompanionResponse>('/api/companion/message', { messages: history, person });
             const reply = res.success && res.data?.reply ? res.data.reply : t('companion:error');
             setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
             speak(reply);
@@ -171,7 +174,7 @@ const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnable
         } finally {
             setPhase('idle');
         }
-    }, [speak, t]);
+    }, [mine, person, speak, t]);
 
     // ── Dictee par le navigateur (Web Speech API), si l'aidant l'a activee ──
     const startBrowserRecognition = (): boolean => {
@@ -226,7 +229,7 @@ const KioskCompanion: React.FC<KioskCompanionProps> = ({ recipientName, aiEnable
                 reader.onerror = () => reject(new Error('read'));
                 reader.readAsDataURL(blob);
             });
-            const res = await api.post<{ success: boolean; data: { text: string } }>('/api/voice/transcribe', { audio: dataUrl });
+            const res = await mine.post<{ success: boolean; data: { text: string } }>('/api/voice/transcribe', { audio: dataUrl });
             const text = res.success ? res.data.text.trim() : '';
             if (text) {
                 await sendUserMessage(text);

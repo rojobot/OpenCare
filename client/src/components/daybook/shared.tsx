@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { ChevronRight, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun } from 'lucide-react';
 import { formatClock, intlLocale } from '../../i18n/format';
-import { pageOf, partOfDay, type DayBookData, type DayItem } from '../../lib/dayBook';
+import { pageOf, partOfDay, type DayBookData, type DayItem, type Owner } from '../../lib/dayBook';
 
 export interface BookWeather { temp: number; code: number; isDay: boolean; high: number; low: number; feelsLikeC: number; dayCode: number }
 
@@ -15,6 +15,8 @@ export interface PageProps {
     offlineSince: Date | null;
     /** Shows the words in the talk strip and reads them out loud. */
     say: (text: string) => void;
+    /** On a shared tablet, on pages about one person: the two names to choose from. */
+    switcher?: React.ReactNode;
 }
 
 /** An SVG size in drawing pixels, so that icons scale with the page. */
@@ -39,6 +41,11 @@ export function dayName(t: TFunction, date: Date, now: Date): string {
 export const medicineName = (name: string, dosage: string | null): string => [name, dosage?.replace(/\s+/g, '\u00a0')].filter(Boolean).join(' ');
 export const itemName = (t: TFunction, item: DayItem): string => item.title ?? t(`daybook:pills.${item.period}`);
 
+/** "Joan: Morning pills", on a tablet shared by two. */
+export const ownedName = (t: TFunction, item: DayItem): string => (item.who ? `${item.who.name}: ${itemName(t, item)}` : itemName(t, item));
+/** The name in front of a line. The colour only repeats it. */
+export const Who: React.FC<{ who?: Owner }> = ({ who }) => (who ? <em className="db-who" data-who={who.at}>{who.name}</em> : null);
+
 export const weatherKey = (code: number): string => {
     if (code === 0) return 'clear';
     if (code <= 2) return 'partlyCloudy';
@@ -60,11 +67,12 @@ export const OfflineLine: React.FC<{ since: Date | null }> = ({ since }) => {
 };
 
 /** The thin line on top of every page but Today: never lose track of the day. */
-export const PageHead: React.FC<Pick<PageProps, 'now' | 'weather' | 'offlineSince'>> = ({ now, weather, offlineSince }) => {
+export const PageHead: React.FC<Pick<PageProps, 'now' | 'weather' | 'offlineSince' | 'switcher'>> = ({ now, weather, offlineSince, switcher }) => {
     const { t } = useTranslation('daybook');
     return (
         <>
-            <div className="db-head">
+            <div className={switcher ? 'db-head two' : 'db-head'}>
+                {switcher}
                 {t(`daybook:dayPart.${partOfDay(now.getHours())}`, { day: weekday(now), time: formatClock(now) })}
                 {weather && <span><WeatherIcon weather={weather} size={38} />{Math.round(weather.temp)}° {t(`daybook:weather.${weatherKey(weather.code)}`)}</span>}
             </div>

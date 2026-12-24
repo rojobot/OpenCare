@@ -36,6 +36,7 @@ export function dayBookSettings(body: Record<string, unknown>): Record<string, u
     if (body.theme === 'light' || body.theme === 'dark') patch.theme = body.theme;
     if (typeof body.photoFrame === 'boolean') patch.photoFrame = body.photoFrame;
     if (typeof body.canCall === 'boolean') patch.canCall = body.canCall;
+    if (typeof body.hideHealth === 'boolean') patch.hideHealth = body.hideHealth;
     if (typeof body.listen === 'boolean') patch.listen = body.listen;
     if (typeof body.nightHelp === 'boolean') patch.nightHelp = body.nightHelp;
     if (body.voiceSpeed === 'slow' || body.voiceSpeed === 'normal') patch.voiceSpeed = body.voiceSpeed;

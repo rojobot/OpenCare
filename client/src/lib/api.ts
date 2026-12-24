@@ -74,10 +74,15 @@ const isQueueableWrite = (method: string, endpoint: string): boolean => {
 const isNetworkError = (error: unknown): boolean =>
     error instanceof TypeError || !navigator.onLine;
 
+/** The same calls, for one of the two people of a shared tablet. */
+export type PersonApi = Pick<ApiClient, 'get' | 'post' | 'put' | 'delete' | 'getBlob'>;
+const PERSON_HEADER = 'X-Kiosk-Person';
+
 class ApiClient {
     private baseURL: string;
     private token: string | null = null;
     private circleId: string | null = null;
+    private people = new Map<string, PersonApi>();
 
     constructor(baseURL: string) {
         this.baseURL = baseURL;
@@ -110,6 +115,23 @@ class ApiClient {
 
     getCircleId(): string | null {
         return this.circleId;
+    }
+
+    /** `person` null: the tablet's own person, as everywhere else. The same object every time. */
+    as(person: string | null | undefined): PersonApi {
+        if (!person) return this;
+        const there = this.people.get(person);
+        if (there) return there;
+        const headers = { [PERSON_HEADER]: person };
+        const own: PersonApi = {
+            get: (endpoint) => this.request(endpoint, { method: 'GET', headers }),
+            post: (endpoint, body) => this.request(endpoint, { method: 'POST', body: JSON.stringify(body), headers }),
+            put: (endpoint, body) => this.request(endpoint, { method: 'PUT', body: JSON.stringify(body), headers }),
+            delete: (endpoint) => this.request(endpoint, { method: 'DELETE', headers }),
+            getBlob: (endpoint) => this.getBlob(endpoint, person),
+        };
+        this.people.set(person, own);
+        return own;
     }
 
     private async request<T>(
@@ -183,6 +205,7 @@ class ApiClient {
                     endpoint,
                     body,
                     circleId: this.circleId,
+                    person: (options.headers as Record<string, string> | undefined)?.[PERSON_HEADER],
                     queuedAt: Date.now(),
                 });
                 return { success: true, data: null, queued: true } as T;
@@ -225,7 +248,7 @@ class ApiClient {
      * Fetches binary content (images…) with the auth header.
      * Not supported by the static demo mock : throws so callers fall back.
      */
-    async getBlob(endpoint: string): Promise<Blob> {
+    async getBlob(endpoint: string, person?: string): Promise<Blob> {
         if (IS_DEMO) throw new Error('Binary endpoints are not available in demo mode');
 
         const headers: Record<string, string> = { 'Accept-Language': i18n.resolvedLanguage || 'fr' };
@@ -233,6 +256,7 @@ class ApiClient {
         if (this.circleId) headers['X-Circle-Id'] = this.circleId;
         const kioskToken = getKioskToken();
         if (kioskToken) headers['X-Kiosk-Token'] = kioskToken;
+        if (person) headers[PERSON_HEADER] = person;
 
         const response = await fetch(`${this.baseURL}${endpoint}`, { headers });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
