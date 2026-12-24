@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { answerOf, bestMatch, checkReply, isEmergency, parseCommand } from '../../server/src/lib/rexWords';
+import { answerOf, bestMatch, checkReply, isEmergency, parseCommand, saysWhy } from '../../server/src/lib/rexWords';
+import { cleanReason } from '../../server/src/lib/helpSignal';
 import { pillGroups } from '../../server/src/lib/rex';
 import type { TodayIntake } from '../../server/src/lib/todaySnapshot';
 
@@ -81,5 +82,18 @@ describe('pillGroups', () => {
     it('keeps the limits of the screen', () => {
         const at = (time: string, now: string, status = 'pending') => pillGroups([dose(time, status)], new Date(`2026-12-23T${now}:00`))[0].state;
         expect([at('08:00', '07:29'), at('08:00', '07:30'), at('08:00', '12:00'), at('08:00', '12:01'), at('08:00', '09:00', 'missed'), at('08:00', '09:00', 'taken')]).toEqual(['early', 'due', 'due', 'missed', 'missed', 'done']);
+    });
+});
+
+describe('what is wrong', () => {
+    it('is asked only when the call did not say it', () => {
+        for (const said of ['Help', 'Rex, help me', 'I need help please', 'emergency', 'call an ambulance', 'call nine one one']) expect(saysWhy(said), said).toBe(false);
+        for (const said of ["I've fallen", 'help me I have fallen', 'I have chest pain', "I can't breathe"]) expect(saysWhy(said), said).toBe(true);
+    });
+    it('is kept in the words of the resident', () => {
+        expect(cleanReason('  I   fell ')).toBe('I fell');
+        expect(cleanReason('rex i have fallen')).toBe('i have fallen');
+        expect(cleanReason('x'.repeat(400))).toHaveLength(300);
+        for (const bad of [undefined, 5, '', ' . ', 'a']) expect(cleanReason(bad)).toBeNull();
     });
 });

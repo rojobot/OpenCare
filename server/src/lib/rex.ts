@@ -5,11 +5,11 @@ import { broadcastToCircle } from './broadcaster';
 import { formatClockIn } from './clock';
 import { loadDayBook, ROUTINE_CATEGORY } from './dayBook';
 import { getPublicSettings } from './circleSettings';
-import { sendHelp, sendSafe } from './helpSignal';
+import { cleanReason, sendHelp, sendSafe } from './helpSignal';
 import { applyIntakeStatus, DUE_NOW_BEFORE_MS, fetchIntakeForUpdate, MISSED_AFTER_MS } from './intakes';
 import { pick, pickLang, type Lang, type TextLang } from './i18n';
 import { createNotification } from './notifications';
-import { answerOf, bestMatch, isEmergency, parseCommand, plain, type Period, type RexCommand } from './rexWords';
+import { answerOf, bestMatch, isEmergency, parseCommand, plain, saysWhy, type Period, type RexCommand } from './rexWords';
 import type { TodayIntake, TodaySnapshot } from './todaySnapshot';
 
 /**
@@ -89,7 +89,7 @@ export async function rexTurn(turn: RexTurn): Promise<RexReply | null> {
 
     if (isEmergency(text)) {
         waiting.delete(key);
-        await sendHelp({ circleId, source: turn.source, sender: turn.sender, lang, how: turn.voice ? 'voice' : 'button' });
+        await sendHelp({ circleId, source: turn.source, sender: turn.sender, lang, how: turn.voice ? 'voice' : 'button', reason: saysWhy(text) ? cleanReason(text) : null });
         return { reply: await emergencyText(circleId, lang), emergency: true };
     }
 

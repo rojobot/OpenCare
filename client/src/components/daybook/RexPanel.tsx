@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, Keyboard, Mic, Phone, Siren, X } from 'lucide-react';
 import type { BookPerson } from '../../lib/dayBook';
 import { firstName, u } from './shared';
+import type { HelpState } from './useHelp';
 import type { RexCall, RexState } from './useRex';
 
 const dial = (phone: string): string => `tel:${phone.replace(/[^\d+*#]/g, '')}`;
@@ -50,16 +51,30 @@ export const RexPanel: React.FC<{ state: RexState; canCall: boolean; onSay: (tex
         );
     };
 
-/** After a call for help. It never says that help is coming: nobody has answered yet. */
-export const HelpPanel: React.FC<{ words: string; told: boolean; canCall: boolean; person: BookPerson | null; onOk: () => void }> = ({ words, told, canCall, person, onOk }) => {
+const REASONS = ['fell', 'pain', 'breath', 'ill', 'afraid', 'hand'] as const;
+
+/** After a call for help: what was done, what is wrong, and how it stands. It never says that help is coming. */
+export const HelpPanel: React.FC<{
+    words: string; help: HelpState; listNames: (names: string[]) => string; canCall: boolean; person: BookPerson | null; onReason: (text: string) => void; onOk: () => void;
+}> = ({ words, help, listNames, canCall, person, onReason, onOk }) => {
     const { t } = useTranslation('daybook');
     return (
         <div className="db-veil" role="alertdialog" aria-modal="true" aria-label={words}>
-            <div className="db-moment" data-tone="urgent">
-                <header><Siren style={u(46)} aria-hidden="true" /><span>{t('daybook:rex.helpTitle')}</span></header>
+            <div className="db-moment" data-tone="urgent" data-ears={help.listening ? 'open' : undefined}>
+                <header>{help.listening ? <Mic style={u(46)} aria-hidden="true" /> : <Siren style={u(46)} aria-hidden="true" />}<span>{t(help.listening ? 'daybook:rex.listening' : 'daybook:rex.helpTitle')}</span></header>
                 <div className="body">
-                    <h2>{words}</h2>
-                    <p className="db-told" role="status">{t(told ? 'daybook:rex.told' : 'daybook:rex.telling')}</p>
+                    <h2 className="long">{words}</h2>
+                    <div className="db-told" role="status">
+                        <p>{help.told ? t('daybook:rex.toldNames', { names: listNames(help.names) }) : t('daybook:rex.telling')}</p>
+                        {help.reason && <p>{t(help.reasonTold ? 'daybook:rex.reasonSent' : 'daybook:rex.reasonSending', { reason: help.reason })}</p>}
+                        {help.told && <p>{help.seenBy === null ? t('daybook:rex.nobodyShort') : help.seenBy ? t('daybook:rex.seen', { name: firstName(help.seenBy) }) : t('daybook:rex.seenBySomebody')}</p>}
+                    </div>
+                    {!help.reason && (
+                        <div className="db-why" role="group" aria-label={t('daybook:rex.whyTitle')}>
+                            <h3>{t('daybook:rex.whyTitle')}</h3>
+                            {REASONS.map((id) => <button key={id} type="button" className="db-btn" onClick={() => onReason(t(`daybook:rex.reasons.${id}`))}>{t(`daybook:rex.reasons.${id}`)}</button>)}
+                        </div>
+                    )}
                     <div className={canCall && person?.phone ? 'answers' : 'answers one'}>
                         {canCall && person?.phone && <CallButton call={{ id: person.id, name: person.name, phone: person.phone }} onClick={() => undefined} />}
                         <button type="button" className="db-btn big" onClick={onOk}>{t('daybook:rex.imOk')}</button>

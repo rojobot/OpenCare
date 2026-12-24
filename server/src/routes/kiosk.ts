@@ -12,7 +12,7 @@ import { loadTodaySnapshot } from '../lib/todaySnapshot';
 import { getPublicSettings } from '../lib/circleSettings';
 import { loadCarePlan, filledSections } from '../lib/carePlan';
 import { loadEmergencySheet } from '../lib/emergencySheet';
-import { helpHow, sendHelp, sendSafe } from '../lib/helpSignal';
+import { addReason, cleanReason, helpHow, helpStatus, sendHelp, sendSafe } from '../lib/helpSignal';
 import { fetchImmichRandomPhoto } from '../services/integrations/immich';
 import { checkIn, checkOut, addVisitNote, VISITOR_TYPES, VisitorType } from '../lib/visits';
 import { VISITOR_TASK_ROLE, kioskTaskScope } from '../lib/taskRoles';
@@ -175,10 +175,22 @@ router.get('/today', kioskOrMember(), allowDeviceOr(...HEALTH_READER_ROLES), asy
     }
 });
 
+// GET /api/kiosk/help : how the last call for help stands (last hour), so that the tablet can say so.
+router.get('/help', kioskOrMember(), allowDeviceOr(...JOURNAL_WRITER_ROLES), async (req: KioskRequest, res: Response) => {
+    try {
+        const status = await helpStatus(req.circleId!);
+        res.json({ success: true, data: status && { told: status.told, reason: status.reason, seen_by: status.seen_by } });
+    } catch (error) {
+        console.error('Kiosk help status error:', error);
+        res.status(500).json({ success: false, error: 'Internal server error' });
+    }
+});
+
 // POST /api/kiosk/status : the big buttons of the kiosk.
 // 'ok'        -> journal entry of type 'mood' authored by the care recipient.
 // 'help'      -> journal entry of type 'incident' + urgent notification to every
 //                member of the circle (in-app + web push via createNotification).
+// 'help_reason' -> what is wrong, added to that call and sent to the same people.
 // 'hydration' -> journal entry of type 'note' (heat episode hydration check-in),
 //                no notification.
 // A patient device is accepted; a member session needs a journal-writer role.
@@ -191,7 +203,14 @@ router.post('/status', kioskOrMember(), allowDeviceOr(...JOURNAL_WRITER_ROLES), 
             if (req.body.kind === 'safe') return res.json({ success: true, data: { told: await sendSafe(req.circleId!, source, sender, lang) } });
             const entry = await sendHelp({ circleId: req.circleId!, source, sender, lang, how: helpHow(req.body.how) });
             await broadcastToCircle(req.circleId!, { type: 'update', entity: 'journal', action: 'created' });
-            return res.json({ success: true, data: { ...entry, photos: [] } });
+            return res.json({ success: true, data: { ...entry, told: entry.data?.told ?? [], photos: [] } });
+        }
+        if (req.body?.kind === 'help_reason') {
+            const reason = cleanReason(req.body.reason);
+            if (!reason) return res.status(400).json({ success: false, error: 'Invalid reason' });
+            // What the tablet shows is what the family got.
+            if (!(await addReason(req.circleId!, reason, req.body.voice === true, await screenLanguage(req)))) return res.status(404).json({ success: false, error: 'No recent call for help' });
+            return res.json({ success: true, data: { reason } });
         }
         const kind = req.body?.kind as KioskStatusKind;
         if (kind !== 'ok' && kind !== 'hydration') {

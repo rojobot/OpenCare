@@ -39,6 +39,9 @@ export function isEmergency(text: string): boolean {
     return EMERGENCY.test(HELP_WITH.test(said) ? said.replace(HELP_WITH, ' ') : said);
 }
 
+/** "I've fallen" says what is wrong. "Help me" does not. */
+export const saysWhy = (text: string): boolean => !/^((please|rex|hey|now) )*(help( help)*|help me|i need (some )?help|send help|emergency|(it s|this is) an emergency|(call|phone|ring|dial|get)( me)? (911|nine one one|112|999|an ambulance|the ambulance)|ambulance)( (please|now|rex))*$/.test(plain(text));
+
 export type Answer = 'yes' | 'no' | 'unclear';
 const YES = /^(yes|yeah|yep|yup|please do|go ahead|that s right|that is right|correct|do it|sure)\b/;
 const NOT = /\b(no|nope|not|don t|do not|cancel|stop|never mind|nevermind|wait|leave it)\b/;

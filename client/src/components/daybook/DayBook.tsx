@@ -53,7 +53,6 @@ interface DayBookProps {
     reminder: boolean;
     onReminderShown: () => void;
     helpBusy: boolean;
-    onHelp: () => void;
     onOk: () => void;
     onTalk: () => void;
     /** Another window is open over this one. */
@@ -181,6 +180,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
         able: english, byName: settings.listen,
         night: sleeping, nightHelp: settings.nightHelp, slow: settings.voiceSpeed === 'slow', paused: props.covered,
         emergencyWords: t(book.emergency ? 'daybook:rex.emergency' : 'daybook:rex.emergencyNoNumber', { number: book.emergency }),
+        emergencyNumber: book.emergency ?? t('daybook:rex.theNumber'),
         answerHere: (text) => {
             const { weather } = props;
             if (!weather || !/\b(coat|jacket|umbrella|sweater|weather|temperature|cold|hot|warm|rain|raining|snow|snowing|slippery)\b/i.test(text) || !/\b(do i|should i|what|what's|how|is it|will it)\b/i.test(text)) return null;
@@ -415,7 +415,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
                         <ThumbsUp style={u(40)} aria-hidden="true" />{t('daybook:ok')}
                     </button>
                 )}
-                <button type="button" className="db-help" onClick={props.onHelp} disabled={props.helpBusy}>
+                <button type="button" className="db-help" onClick={() => rex.raise('button')}>
                     <Hand style={u(40)} aria-hidden="true" />{t('daybook:help')}
                 </button>
             </footer>
@@ -498,7 +498,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
                 <RexPanel state={rex.state} canCall={settings.canCall} onSay={rex.say} onTalk={() => rex.talk(sleeping)} onType={() => { rex.close(); props.onTalk(); }} onClose={rex.close} />
             )}
             {rex.emergency && (
-                <HelpPanel words={t(book.emergency ? 'daybook:rex.emergency' : 'daybook:rex.emergencyNoNumber', { number: book.emergency })} told={rex.emergency.told}
+                <HelpPanel words={t(book.emergency ? 'daybook:rex.emergency' : 'daybook:rex.emergencyNoNumber', { number: book.emergency })} help={rex.emergency} listNames={rex.listNames} onReason={rex.because}
                     canCall={settings.canCall} person={book.people.find((p) => p.phone) ?? null} onOk={rex.imOk} />
             )}
         </div>

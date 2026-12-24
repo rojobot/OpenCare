@@ -1901,6 +1901,17 @@ async function route(method: string, path: string, q: Record<string, string>, bo
         for (const id of ids) { if (setIntakeStatus(c, id, 'taken', source)) confirmed++; }
         return ok({ confirmed });
     }
+    if (path === '/api/kiosk/help' && method === 'GET') {
+        const last = c.journal.find((j) => j.data?.kind === 'help');
+        return ok(last ? { told: last.data?.told ?? [], reason: last.data?.reason ?? null, seen_by: null } : null);
+    }
+    if (path === '/api/kiosk/status' && method === 'POST' && body.kind === 'help_reason') {
+        const last = c.journal.find((j) => j.data?.kind === 'help');
+        if (!last || typeof body.reason !== 'string') throw new Error('No recent call for help');
+        last.data = { ...last.data, reason: body.reason };
+        last.content += ` : « ${body.reason} »`;
+        return ok({ reason: body.reason });
+    }
     if (path === '/api/kiosk/status' && method === 'POST') {
         const kind = body.kind === 'help' ? 'help' : body.kind === 'hydration' ? 'hydration' : 'ok';
         const firstName = c.recipient ? c.recipient.first_name : 'Kiosk';
@@ -1914,7 +1925,7 @@ async function route(method: string, path: string, q: Record<string, string>, bo
             author_name: firstName,
             type: kind === 'help' ? 'incident' : kind === 'hydration' ? 'note' : 'mood',
             content,
-            data: { source: 'kiosk', kind },
+            data: { source: 'kiosk', kind, ...(kind === 'help' ? { told: [store.user.name] } : {}) },
             occurred_at: naiveNow(), created_at: naiveNow(), photos: [],
         };
         c.journal.unshift(entry);

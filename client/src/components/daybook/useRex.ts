@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
 import { Ears, type EarsMode, type EarsProblem } from '../../lib/ears';
 import { hush, onSpeaking, setManner, speak } from '../../lib/speech';
+import { useHelp } from './useHelp';
 
 /**
  * A conversation with Rex: his name or the Talk button, a sentence, an answer in words
@@ -29,8 +30,6 @@ const FOLLOW_UP_MS = 15_000;
 /** After his name alone. */
 const NAME_MS = 8_000;
 const READ_MS = 12_000;
-const OK_AFTER_HELP_MS = 60_000;
-const RETRY_HELP_MS = 10_000;
 const RETRY_EARS_MS = 60_000;
 const LOAD_MS = 4 * 60_000;
 const MAX_TURNS = 8;
@@ -49,6 +48,7 @@ export interface RexOptions {
     /** Answered on the tablet itself, such as the weather; null when it is not for here. */
     answerHere: (text: string) => string | null;
     emergencyWords: string;
+    emergencyNumber: string;
     /** After something changed on the server. */
     onDone: () => void;
 }
@@ -64,7 +64,6 @@ export function useRex(options: RexOptions) {
     const latest = useRef(options);
     latest.current = options;
     const [state, setState] = useState<RexState>(IDLE);
-    const [emergency, setEmergency] = useState<{ told: boolean } | null>(null);
     const [problem, setProblem] = useState<EarsProblem | null>(null);
     const [ready, setReady] = useState(false);
     const ears = useRef<Ears | null>(null);
@@ -72,9 +71,6 @@ export function useRex(options: RexOptions) {
     const turns = useRef<{ role: 'user' | 'assistant'; content: string }[]>([]);
     const now = useRef(state);
     now.current = state;
-    const inEmergency = useRef(false);
-    /** Whether the call for help really went out. */
-    const helped = useRef(false);
     /** Raised whenever a conversation starts, ends or is overtaken: a late answer is then dropped. */
     const round = useRef(0);
     const missed = useRef(0);
@@ -87,6 +83,16 @@ export function useRex(options: RexOptions) {
     const waiting = useCallback((): EarsMode => (latest.current.paused || !latest.current.byName ? 'off' : latest.current.night ? (latest.current.nightHelp ? 'night' : 'off') : 'name'), []);
     const rest = useCallback(() => ears.current?.setMode(waiting()), [waiting]);
 
+    /** A call by the button may open the microphone for the answer, but never brings up the browser's question about it. */
+    const openEars = useCallback(() => {
+        if (!latest.current.able || hears.current) return;
+        void navigator.permissions?.query({ name: 'microphone' as PermissionName })
+            .then((p) => { if (p.state === 'granted' && inEmergency.current) setCalled(true); }).catch(() => undefined);
+    }, []);
+    const release = useCallback(() => { rest(); setCalled(false); }, [rest]);
+    const help = useHelp({ ears, hears, emergencyWords: options.emergencyWords, number: options.emergencyNumber, openEars, release });
+    const { active: inEmergency, raise: raiseHelp } = help;
+
     const close = useCallback(() => {
         round.current += 1;
         clearTimeout(closing.current);
@@ -97,7 +103,7 @@ export function useRex(options: RexOptions) {
         setState(IDLE);
         start.current = null;
         if (!inEmergency.current) { rest(); setCalled(false); }
-    }, [rest]);
+    }, [inEmergency, rest]);
 
     const listen = useCallback((ms: number) => { ears.current?.setMode('ask', ms); }, []);
 
@@ -114,36 +120,15 @@ export function useRex(options: RexOptions) {
         listen(words.pending ? ANSWER_MS : FOLLOW_UP_MS);
     }, [listen]);
 
-    const raise = useCallback(async (how: 'voice' | 'night' | null) => {
+    /** Ends any conversation and calls for help. null: the server has already told the family. */
+    const raise = useCallback((how: 'button' | 'voice' | 'night' | null) => {
         round.current += 1;
         clearTimeout(closing.current);
-        inEmergency.current = true;
-        helped.current = how === null;
+        start.current = null;
+        card.current = null;
         setState(IDLE);
-        setManner({ volume: 1 });
-        setEmergency({ told: how === null });
-        ears.current?.setMode('off');
-        const words = latest.current.emergencyWords;
-        if (how) {
-            const send = () => {
-                api.post('/api/kiosk/status', { kind: 'help', how })
-                    .then(() => { helped.current = true; setEmergency((e) => e && { told: true }); })
-                    .catch(() => { if (inEmergency.current) setTimeout(() => { if (inEmergency.current) send(); }, RETRY_HELP_MS); });
-            };
-            send();
-        }
-        await speak(words, true);
-        if (inEmergency.current) listen(OK_AFTER_HELP_MS);
-    }, [listen]);
-
-    /** Never takes the alert back: the family hear that the resident says they are OK, and still check. */
-    const imOk = useCallback(() => {
-        inEmergency.current = false;
-        const told = helped.current;
-        setEmergency(null);
-        if (told) api.post('/api/kiosk/status', { kind: 'safe' }).catch(() => undefined);
-        void speak(t(told ? 'daybook:rex.okThen' : 'daybook:rex.okUntold'), true).then(() => { rest(); setCalled(false); });
-    }, [rest, t]);
+        raiseHelp(how);
+    }, [raiseHelp]);
 
     /** One sentence, by voice or touch. `loose`: heard in the room after his name, perhaps not meant for him. */
     const handle = useCallback(async (text: string, voice: boolean, loose = false) => {
@@ -164,21 +149,21 @@ export function useRex(options: RexOptions) {
         try {
             const res = await api.post<{ data?: Answer }>('/api/companion/message', { messages: turns.current, voice, pending });
             if (mine !== round.current || !res.data?.reply) return;
-            if (res.data.emergency) { void raise(null); return; }
+            if (res.data.emergency) { raise(null); return; }
             // Not understood, and maybe not meant for Rex: ask on the screen, not out loud.
             if (loose && res.data.source === 'fallback') { await answer({ reply: t('daybook:rex.called') }, true); return; }
             await answer(res.data);
             if (pending || res.data.pending === undefined) latest.current.onDone();
         } catch {
             // No connection: a call for help must still show what to do, and keep trying.
-            if (/^(hey )?(rex )?(help|help me|i need help)$|\bfallen\b|\bi fell\b|\bchest\b|\bbreathe\b|\bambulance\b/i.test(said)) { void raise('voice'); return; }
+            if (/^(hey )?(rex )?(help|help me|i need help)$|\bfallen\b|\bi fell\b|\bchest\b|\bbreathe\b|\bambulance\b/i.test(said)) { raise('voice'); return; }
             if (mine === round.current) await answer({ reply: t('daybook:rex.offline') });
         }
     }, [answer, close, raise, t]);
 
     const onSilence = useCallback(() => {
         if (card.current) { card.current = null; rest(); return; }
-        if (inEmergency.current) { rest(); return; }
+        if (inEmergency.current) { help.onSilence.current(); return; }
         if (now.current.phase === 'idle') { rest(); return; }
         // A question is asked twice. Then no answer means no.
         if (now.current.pending && missed.current === 0) {
@@ -198,7 +183,7 @@ export function useRex(options: RexOptions) {
         setState((s) => ({ ...s, phase: 'answer', ears: 'shut', reply: nothing ? t('daybook:rex.nothing') : s.reply }));
         const mine = round.current;
         closing.current = setTimeout(() => { if (mine === round.current) close(); }, stay ? READ_MS : 0);
-    }, [answer, close, handle, rest, t]);
+    }, [answer, close, handle, help.onSilence, inEmergency, rest, t]);
 
     /** The Talk button, or his name said alone. */
     const talk = useCallback((whisper = false, byTouch = true) => {
@@ -223,11 +208,7 @@ export function useRex(options: RexOptions) {
 
     const onText = useCallback((text: string) => {
         missed.current = 0;
-        if (inEmergency.current) {
-            if (/\b(i m|i'm|i am) (ok|okay|fine|all right|alright)\b|\b(cancel|false alarm|mistake)\b/i.test(text)) imOk();
-            else listen(OK_AFTER_HELP_MS);
-            return;
-        }
+        if (inEmergency.current) { help.onText(text); return; }
         const open = card.current;
         if (open) {
             card.current = null;
@@ -236,10 +217,10 @@ export function useRex(options: RexOptions) {
             if (!/\brex\b|\bhelp\b|\bfall?en\b|\bfell\b|\bpain\b|\bbreathe\b/i.test(text)) { rest(); return; }
         }
         void handle(text, true);
-    }, [handle, imOk, listen, rest]);
+    }, [handle, help, inEmergency, rest]);
 
-    const events = useRef({ onText, onSilence, handle, raise, talk, close });
-    events.current = { onText, onSilence, handle, raise, talk, close };
+    const events = useRef({ onText, onSilence, handle, raise, talk, close, helpListen: help.listen });
+    events.current = { onText, onSilence, handle, raise, talk, close, helpListen: help.listen };
 
     useEffect(() => {
         if (!on) return;
@@ -247,8 +228,8 @@ export function useRex(options: RexOptions) {
         let retry: ReturnType<typeof setTimeout> | undefined;
         const begin = () => {
             const mine = new Ears({
-                onName: (words) => { if (words) { void events.current.handle(words, true, true); } else events.current.talk(false, false); },
-                onHelp: () => { if (!inEmergency.current) void events.current.raise(latest.current.night ? 'night' : 'voice'); },
+                onName: (words) => { if (words && inEmergency.current) events.current.onText(words); else if (words) { void events.current.handle(words, true, true); } else events.current.talk(false, false); },
+                onHelp: () => { if (!inEmergency.current) events.current.raise(latest.current.night ? 'night' : 'voice'); },
                 onText: (text) => events.current.onText(text),
                 onPartial: (text) => setState((s) => (s.phase === 'listening' || s.phase === 'answer' ? { ...s, heard: text } : s)),
                 onSilence: () => events.current.onSilence(),
@@ -277,20 +258,21 @@ export function useRex(options: RexOptions) {
                 hears.current = true;
                 const first = start.current;
                 start.current = null;
-                if (first) events.current.talk(first.whisper);
+                if (inEmergency.current) events.current.helpListen();
+                else if (first) events.current.talk(first.whisper);
             });
         };
         begin();
         const unhook = onSpeaking((speaking) => ears.current?.mute(speaking));
         return () => { gone = true; clearTimeout(retry); unhook(); ears.current?.stop(); ears.current = null; hears.current = false; setReady(false); setProblem(null); };
-    }, [on, waiting, t]);
+    }, [on, waiting, inEmergency, t]);
 
     useEffect(() => { setManner({ slow }); }, [slow]);
     // The base state follows the hour and the other windows, but never cuts a conversation short.
     useEffect(() => {
         if (paused) { round.current += 1; clearTimeout(closing.current); start.current = null; setState(IDLE); if (!inEmergency.current) setCalled(false); }
         if (now.current.phase === 'idle' || paused) { if (!inEmergency.current && !card.current) rest(); }
-    }, [night, nightHelp, paused, byName, ready, rest]);
+    }, [night, nightHelp, paused, byName, ready, inEmergency, rest]);
 
     /** Hears his name (or at night a call for help) without a touch. */
     const listening = able && byName && ready && problem === null;
@@ -303,14 +285,14 @@ export function useRex(options: RexOptions) {
             card.current = take;
             listen(ANSWER_MS);
         });
-    }, [listen]);
+    }, [inEmergency, listen]);
     const forget = useCallback(() => { if (card.current) { card.current = null; rest(); } }, [rest]);
 
     return useMemo(() => ({
-        state, emergency, problem, listening, talk, close, imOk, expect, forget,
+        state, emergency: help.state, problem, listening, talk, close, raise, imOk: help.imOk, because: help.because, listNames: help.listNames, expect, forget,
         say: (text: string) => void handle(text, false),
         wake: () => ears.current?.wake(),
-    }), [state, emergency, problem, listening, talk, close, imOk, expect, forget, handle]);
+    }), [state, help, problem, listening, talk, close, raise, expect, forget, handle]);
 }
 
 /** A soft sign that he is listening, for those who are not looking at the screen. */

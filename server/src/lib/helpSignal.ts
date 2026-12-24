@@ -29,34 +29,91 @@ const alertText = (lang: Lang, name: string, how: HelpHow): string => (how === '
 
 const nameOf = async (circleId: string): Promise<string> =>
     (await query('SELECT first_name FROM care_recipients WHERE circle_id = $1', [circleId])).rows[0]?.first_name?.trim() || 'Kiosk';
-const everyone = async (circleId: string): Promise<{ user_id: string; language: string | null }[]> =>
-    (await query('SELECT m.user_id, u.language FROM circle_members m JOIN users u ON u.id = m.user_id WHERE m.circle_id = $1', [circleId])).rows;
+interface Member { user_id: string; name: string; role: string; language: string | null }
+const everyone = async (circleId: string): Promise<Member[]> =>
+    (await query('SELECT m.user_id, m.role, u.name, u.language FROM circle_members m JOIN users u ON u.id = m.user_id WHERE m.circle_id = $1', [circleId])).rows;
 
-interface HelpInput { circleId: string; source: string; sender: KioskSender; lang: Lang; how: HelpHow }
+// Escalation rules (lib/escalation): the primary caregivers first (admins by default),
+// the backup caregivers later if nobody takes charge. Without rules, every member is told.
+async function toTell(circleId: string): Promise<Member[]> {
+    const [rules, members] = await Promise.all([loadRules(circleId), everyone(circleId)]);
+    if (!rules.enabled) return members;
+    const chosen = new Set((await resolveTargets(circleId, rules.primary_member_ids, ['admin'])).map((x) => x.user_id));
+    return members.filter((m) => chosen.has(m.user_id));
+}
+
+const MAX_REASON = 300;
+/** What is wrong, in the resident's words. null when nothing was really said. */
+export function cleanReason(value: unknown): string | null {
+    const text = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().replace(/^((hey|ok|okay) )?rex,? /i, '').slice(0, MAX_REASON) : '';
+    return /\p{L}{2}/u.test(text) ? text : null;
+}
+const reasonLine = (lang: Lang, reason: string, voice: boolean): string => (voice
+    ? pick(lang, { fr: `La tablette a entendu : « ${reason} ». Elle a pu mal entendre.`, en: `The tablet heard: "${reason}". It may have misheard.`, es: `La tableta ha oído: «${reason}». Puede haber oído mal.`, de: `Das Tablet hat gehört: «${reason}». Es kann sich verhört haben.` })
+    : pick(lang, { fr: `Ce qui ne va pas : « ${reason} ».`, en: `What is wrong: "${reason}".`, es: `Qué ocurre: «${reason}».`, de: `Was los ist: «${reason}».` }));
+
+/** `reason`: already said in the call itself, as in "I've fallen". */
+interface HelpInput { circleId: string; source: string; sender: KioskSender; lang: Lang; how: HelpHow; reason?: string | null }
+
+/** A neighbour learns that help is needed, not what for: as in the journal. */
+const mayKnow = (member: Member): boolean => member.role !== 'neighbor';
 
 /** Writes it down and tells the family at once. Returns the journal entry. */
-export async function sendHelp({ circleId, source, sender, lang, how }: HelpInput) {
-    const name = await nameOf(circleId);
+export async function sendHelp({ circleId, source, sender, lang, how, reason = null }: HelpInput) {
+    const [name, targets] = await Promise.all([nameOf(circleId), toTell(circleId)]);
+    const heard = how !== 'button';
     const saved = await query(
         `INSERT INTO journal_entries (circle_id, author_name, type, content, data) VALUES ($1, $2, 'incident', $3, $4) RETURNING *`,
-        [circleId, name, entryText(lang, how), JSON.stringify({ source, kind: 'help', ...(how === 'button' ? {} : { how }), ...sender })]
+        [circleId, name, reason ? `${entryText(lang, how)}. ${reasonLine(lang, reason, heard)}` : entryText(lang, how),
+            JSON.stringify({ source, kind: 'help', told: targets.map((m) => m.name), ...(reason ? { reason } : {}), ...(heard ? { how } : {}), ...sender })]
     );
     const entry = saved.rows[0];
-    // Escalation rules (lib/escalation): the primary caregivers first (admins by default),
-    // the backup caregivers later if nobody takes charge. Without rules, every member is told.
-    const rules = await loadRules(circleId);
     await createHelpRequest(circleId, entry.id, source);
-    const targets = rules.enabled ? await resolveTargets(circleId, rules.primary_member_ids, ['admin']) : await everyone(circleId);
     await Promise.all(targets.map((member) => {
         const to = pickLang(member.language);
         return createNotification({
             userId: member.user_id, circleId, type: 'kiosk_help', relatedId: entry.id, url: '/', tag: 'kiosk_help',
             title: pick(to, { fr: `${name} demande de l'aide`, en: `${name} is asking for help`, es: `${name} pide ayuda`, de: `${name} bittet um Hilfe` }),
-            message: alertText(to, name, how),
+            message: reason && mayKnow(member) ? `${alertText(to, name, how)} ${reasonLine(to, reason, heard)}` : alertText(to, name, how),
         });
     }));
     await broadcastToCircle(circleId, { type: 'update', entity: 'help_requests', action: 'created' });
     return entry;
+}
+
+const RECENT = "INTERVAL '1 hour'";
+export interface HelpStatus { told: string[]; reason: string | null; seen_by: string | null }
+/** How the last call for help stands: who was told, what is wrong, and who said they are on it. null without a recent call. */
+export async function helpStatus(circleId: string): Promise<(HelpStatus & { entry_id: string | null }) | null> {
+    const { rows } = await query(
+        `SELECT h.journal_entry_id, h.acknowledged_at, j.data, u.name AS seen_by FROM help_requests h
+         LEFT JOIN journal_entries j ON j.id = h.journal_entry_id LEFT JOIN users u ON u.id = h.acknowledged_by
+         WHERE h.circle_id = $1 AND h.created_at > CURRENT_TIMESTAMP::timestamp - ${RECENT} ORDER BY h.created_at DESC LIMIT 1`, [circleId]);
+    const row = rows[0];
+    if (!row) return null;
+    return { entry_id: row.journal_entry_id, told: Array.isArray(row.data?.told) ? row.data.told : [], reason: row.data?.reason ?? null, seen_by: row.acknowledged_at ? row.seen_by ?? '' : null };
+}
+
+/** The answer to "What is wrong?". The call itself went out before the question, and never waits for this. */
+export async function addReason(circleId: string, reason: string, voice: boolean, lang: Lang): Promise<boolean> {
+    const last = await helpStatus(circleId);
+    if (!last?.entry_id) return false;
+    // The tablet sends it again when it did not hear back: told once is enough.
+    if (last.reason === reason) return true;
+    const [name, targets] = await Promise.all([nameOf(circleId), toTell(circleId)]);
+    await query(`UPDATE journal_entries SET content = content || $2, data = data || $3::jsonb WHERE id = $1`,
+        [last.entry_id, `. ${reasonLine(lang, reason, voice)}`, JSON.stringify({ reason })]);
+    await Promise.all(targets.filter(mayKnow).map((member) => {
+        const to = pickLang(member.language);
+        return createNotification({
+            userId: member.user_id, circleId, type: 'kiosk_help', relatedId: last.entry_id ?? undefined, url: '/', tag: 'kiosk_help_reason',
+            title: pick(to, { fr: `${name} a dit ce qui ne va pas`, en: `${name} said what is wrong`, es: `${name} ha dicho qué ocurre`, de: `${name} hat gesagt, was los ist` }),
+            message: reasonLine(to, reason, voice),
+        });
+    }));
+    await broadcastToCircle(circleId, { type: 'update', entity: 'help_requests', action: 'updated' });
+    await broadcastToCircle(circleId, { type: 'update', entity: 'journal', action: 'updated' });
+    return true;
 }
 
 /** "I'm OK" after a call for help. It never takes the first alert back: the family still check. */

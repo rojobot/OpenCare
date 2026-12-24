@@ -7,6 +7,7 @@ import {
     Sun, Moon, CloudSun, CloudMoon, Cloud, CloudFog, CloudDrizzle, CloudRain, CloudSnow, CloudLightning,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { speak } from '../lib/speech';
 import { formatAmount } from '../lib/medications';
 import { earsProblem, type EarsProblem } from '../lib/ears';
 import { clearPairedDevice, type PairedDevice } from '../lib/kioskDevice';
@@ -464,8 +465,10 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
         try {
             await api.post('/api/kiosk/status', { kind });
             setConfirmation('sent');
+            if (kind === 'help') void speak(`${t('kiosk:status.sentTitle')} ${t('kiosk:status.sentDetail')}`, true);
         } catch {
             setConfirmation('error');
+            if (kind === 'help') void speak(`${t('kiosk:status.errorTitle')} ${t('kiosk:status.errorDetail')}`, true);
         } finally {
             setSending(null);
         }
@@ -599,7 +602,6 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
                     reminder={reminderOpen}
                     onReminderShown={closeReminder}
                     helpBusy={sending !== null}
-                    onHelp={() => void sendStatus('help')}
                     onOk={() => void sendStatus('ok')}
                     onTalk={() => setCompanionOpen(true)}
                     covered={companionOpen || visitorOpen || emergencyOpen || settingsOpen || leaveOpen || pinPrompt !== null}
