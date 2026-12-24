@@ -10,6 +10,7 @@ import { api } from '../lib/api';
 import { formatAmount } from '../lib/medications';
 import { earsProblem, type EarsProblem } from '../lib/ears';
 import { clearPairedDevice, type PairedDevice } from '../lib/kioskDevice';
+import { useFreshPage } from '../hooks/useFreshPage';
 import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { formatClock, intlLocale } from '../i18n/format';
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES } from '../i18n';
@@ -575,6 +576,8 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
     const isPhone = device?.kind === 'phone';
     // Le telephone du proche garde l'ecran d'OpenCare : cinq onglets n'y tiennent pas.
     const dayBook = settings.style === 'daybook' && !isPhone;
+    // The Day Book decides for itself (components/daybook/DayBook).
+    useFreshPage(dayBook || companionOpen || visitorOpen || emergencyOpen || settingsOpen || leaveOpen || infoOpen || sending || confirmation ? null : 5 * 60_000);
     // En plein ecran, la tablette murale occupe toute la largeur : des marges
     // vides sur un ecran de 55 pouces ne servent personne. Hors plein ecran, la
     // largeur reste bornee pour rester lisible dans une fenetre de navigateur.

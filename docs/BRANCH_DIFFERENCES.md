@@ -28,6 +28,7 @@ The tablet (`/kiosk`) opens in a new layout called Day Book, in OpenCare's own c
 - **Always on screen:** "I need help", "All is well" and "Talk to Rex". Talking to Rex is described below.
 - **Pills:** a question comes up when they are due, and once more after 15 minutes. A tick can be taken off again. After 4 hours the screen no longer offers the tick. It says to ask the family or a pharmacist first. **A pharmacist has not agreed this rule yet.** OpenCare hides these pills instead.
 - **Night page** in quiet hours (9 PM to 7 AM unless changed), and light or dark colours by day.
+- **New versions load by themselves,** by day, once the screen has been left alone for 5 minutes. Never in a conversation, at night, or while ticks wait to be sent.
 - **Settings for family:** tap the top right corner five times within 3 seconds.
 - **Calling:** numbers are shown to dial on a phone. Turn on "This device can make phone calls" to get a Phone button that asks first.
 

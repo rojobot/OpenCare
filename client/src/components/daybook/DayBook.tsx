@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Bell, Check, Hand, Heart, Image as ImageIcon, ThumbsUp, MessageSquare, Mic, NotebookText, Phone, Radio, Sun, Users, Volume2, X } from 'lucide-react';
 import { api } from '../../lib/api';
 import { getQueueSize, subscribe } from '../../lib/offlineQueue';
+import { useFreshPage } from '../../hooks/useFreshPage';
 import { useWebSocketUpdates } from '../../hooks/useWebSocketUpdates';
 import { formatClock } from '../../i18n/format';
 import { formatAmount } from '../../lib/medications';
@@ -79,6 +80,8 @@ const FAMILY_TAPS_MS = 3_000;
 const ACK_KEY = 'opencare.dayBookAcknowledged';
 const FRAME_AFTER_MS = 5 * 60_000;
 const PENDING_KEY = 'opencare.dayBookPending';
+const FRESH_AFTER_MS = 5 * 60_000;
+const FRESH_AFTER_CARD_MS = 30 * 60_000;
 const ALIVE_EVERY_MS = 30 * 60_000;
 const EMPTY: DayBookData = { checkin: null, visit: null, messages: [], photos: [], routine: [], upcoming: [], allergies: [], medicines: [], vitals: [], notes: [], shopping: [], people: [], me: { name: '', address: null, phone: null }, lists: [], emergency: null };
 
@@ -326,6 +329,9 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     };
     const asking = Boolean(message || checkin || letter || card);
     useEffect(() => { if (!asking) forget(); }, [asking, forget]);
+    // A new version waits for a quiet moment by day: never in a conversation, and never at
+    // night, when somebody may be counting on "Rex, help". An unanswered card comes back by itself.
+    useFreshPage(quiet || talking || props.covered || busy ? null : asking ? FRESH_AFTER_CARD_MS : FRESH_AFTER_MS);
 
     // The tablet stays awake: a sleeping screen neither shows the day nor hears a call for help.
     useEffect(() => {
