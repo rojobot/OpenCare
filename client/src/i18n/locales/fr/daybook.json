@@ -73,7 +73,12 @@
   "sugar": "Glycémie",
   "today": "Aujourd'hui",
   "dose": {
-    "ask": "Je coche : {{name}} ?",
+    "ask": {
+      "morning": "Avez-vous pris vos pilules du matin ?",
+      "midday": "Avez-vous pris vos pilules du midi ?",
+      "evening": "Avez-vous pris vos pilules du soir ?",
+      "bedtime": "Avez-vous pris vos pilules du coucher ?"
+    },
     "yes": "Oui, cochez",
     "no": "Non, pas encore",
     "hint": "Si vous changez d'avis, vous pouvez décocher sur la page Aujourd'hui.",
@@ -84,7 +89,12 @@
     "early": "C'est pour {{time}}. Je vous préviendrai.",
     "missedTitle": "C'était pour {{time}}",
     "missed": "Ce n'est pas coché. Demandez à votre famille ou à votre pharmacien avant de le prendre maintenant.",
-    "ok": "D'accord"
+    "ok": "D'accord",
+    "unclear": "Je n'ai pas compris. Les avez-vous prises ? Dites oui ou non, ou touchez l'écran.",
+    "ticked": "Bien. J'ai coché : {{name}}.",
+    "askLater": "D'accord. Je vous le redemanderai un peu plus tard.",
+    "notTicked": "D'accord. Je ne les ai pas cochées.",
+    "unsure": "Si vous n'êtes pas sûr, demandez à votre famille ou à votre pharmacien avant de les prendre. Je ne les ai pas cochées."
   },
   "with": {
     "with": "en mangeant",
@@ -93,7 +103,8 @@
   "message": {
     "title": "Un message pour vous",
     "ok": "D'accord, compris",
-    "again": "Réécouter"
+    "again": "Réécouter",
+    "noted": "D'accord."
   },
   "people": {
     "title": "Proches",
@@ -242,7 +253,8 @@
     "fine": "Oui, ça va",
     "not_good": "Pas très bien",
     "fine_reply": "Tant mieux. Bonne journée.",
-    "not_good_reply": "J'ai prévenu votre famille. Si vous avez besoin d'aide maintenant, touchez le bouton rouge."
+    "not_good_reply": "J'ai prévenu votre famille. Si vous avez besoin d'aide maintenant, touchez le bouton rouge.",
+    "unclear": "Je n'ai pas compris. Est-ce que tout va bien ? Dites oui ou non, ou touchez l'écran."
   },
   "doctor": {
     "button": "Pour mon médecin",

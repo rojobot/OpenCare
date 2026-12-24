@@ -316,6 +316,8 @@
 .daybook .db-x { width: calc(72 * var(--u)); height: calc(62 * var(--u)); display: flex; align-items: center; justify-content: center; background: transparent; border: 0; }
 .db-moment[data-ears="open"] { border-color: var(--green-edge); }
 .db-moment[data-ears="open"] header { background: var(--green-edge); border-color: var(--green-edge); color: var(--green); }
+/* A question he asked by himself: its title stays, and beside it that he listens. */
+.db-ears { flex: none; margin-left: auto; font-size: calc(30 * var(--u)); }
 .db-heard { font-size: calc(28 * var(--u)); color: var(--quiet); overflow-wrap: anywhere; }
 .db-heard b { color: var(--ink); }
 .db-moment h2.long { font-size: calc(34 * var(--u)); line-height: 1.25; }

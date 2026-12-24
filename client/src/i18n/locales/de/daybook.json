@@ -73,7 +73,12 @@
   "sugar": "Zucker",
   "today": "Heute",
   "dose": {
-    "ask": "Soll ich abhaken: {{name}}?",
+    "ask": {
+      "morning": "Haben Sie Ihre Tabletten am Morgen genommen?",
+      "midday": "Haben Sie Ihre Tabletten am Mittag genommen?",
+      "evening": "Haben Sie Ihre Tabletten am Abend genommen?",
+      "bedtime": "Haben Sie Ihre Tabletten zur Nacht genommen?"
+    },
     "yes": "Ja, abhaken",
     "no": "Nein, noch nicht",
     "hint": "Wenn Sie es sich anders überlegen, können Sie den Haken auf der Seite Heute entfernen.",
@@ -84,7 +89,12 @@
     "early": "Das ist für {{time}}. Ich sage Ihnen Bescheid.",
     "missedTitle": "Das war für {{time}}",
     "missed": "Es ist nicht abgehakt. Fragen Sie bitte Ihre Familie oder Ihre Apotheke, bevor Sie es jetzt nehmen.",
-    "ok": "In Ordnung"
+    "ok": "In Ordnung",
+    "unclear": "Das habe ich nicht verstanden. Haben Sie sie genommen? Sagen Sie Ja oder Nein, oder berühren Sie den Bildschirm.",
+    "ticked": "Gut. Ich habe abgehakt: {{name}}.",
+    "askLater": "In Ordnung. Ich frage Sie etwas später noch einmal.",
+    "notTicked": "In Ordnung. Ich habe sie nicht abgehakt.",
+    "unsure": "Wenn Sie nicht sicher sind, fragen Sie bitte Ihre Familie oder Ihre Apotheke, bevor Sie sie nehmen. Ich habe sie nicht abgehakt."
   },
   "with": {
     "with": "zum Essen",
@@ -93,7 +103,8 @@
   "message": {
     "title": "Eine Nachricht für Sie",
     "ok": "In Ordnung",
-    "again": "Noch einmal hören"
+    "again": "Noch einmal hören",
+    "noted": "In Ordnung."
   },
   "people": {
     "title": "Leute",
@@ -242,7 +253,8 @@
     "fine": "Ja, alles gut",
     "not_good": "Nicht so gut",
     "fine_reply": "Das freut mich. Einen schönen Tag.",
-    "not_good_reply": "Ich habe es Ihrer Familie gesagt. Wenn Sie jetzt Hilfe brauchen, tippen Sie auf den roten Knopf."
+    "not_good_reply": "Ich habe es Ihrer Familie gesagt. Wenn Sie jetzt Hilfe brauchen, tippen Sie auf den roten Knopf.",
+    "unclear": "Das habe ich nicht verstanden. Geht es Ihnen gut? Sagen Sie Ja oder Nein, oder berühren Sie den Bildschirm."
   },
   "doctor": {
     "button": "Für die Arztpraxis",

@@ -73,7 +73,12 @@
   "sugar": "Sugar",
   "today": "Today",
   "dose": {
-    "ask": "Shall I tick off: {{name}}?",
+    "ask": {
+      "morning": "Did you take your morning pills?",
+      "midday": "Did you take your midday pills?",
+      "evening": "Did you take your evening pills?",
+      "bedtime": "Did you take your bedtime pills?"
+    },
     "yes": "Yes, tick it off",
     "no": "No, not yet",
     "hint": "If you change your mind, you can untick it on the Today page.",
@@ -84,7 +89,12 @@
     "early": "These are for {{time}}. I will tell you when it is time.",
     "missedTitle": "This was for {{time}}",
     "missed": "It is not ticked. Please ask your family or your pharmacist before you take it now.",
-    "ok": "OK"
+    "ok": "OK",
+    "unclear": "I didn't catch that. Did you take them? Say yes or no, or touch the screen.",
+    "ticked": "Good. I have ticked off: {{name}}.",
+    "askLater": "All right. I'll ask you again a little later.",
+    "notTicked": "All right. I have not ticked them off.",
+    "unsure": "If you are not sure, please ask your family or your pharmacist before you take them. I have not ticked them off."
   },
   "with": {
     "with": "with food",
@@ -93,7 +103,8 @@
   "message": {
     "title": "A message for you",
     "ok": "OK, got it",
-    "again": "Hear it again"
+    "again": "Hear it again",
+    "noted": "All right."
   },
   "people": {
     "title": "People",
@@ -242,7 +253,8 @@
     "fine": "Yes, I'm fine",
     "not_good": "Not so good",
     "fine_reply": "I'm glad. Have a good day.",
-    "not_good_reply": "I've told your family. If you need help now, touch the red button."
+    "not_good_reply": "I've told your family. If you need help now, touch the red button.",
+    "unclear": "I didn't catch that. Are you all right? Say yes or no, or touch the screen."
   },
   "doctor": {
     "button": "For my doctor",

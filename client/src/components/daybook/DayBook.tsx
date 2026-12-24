@@ -7,6 +7,7 @@ import { useFreshPage } from '../../hooks/useFreshPage';
 import { useWebSocketUpdates } from '../../hooks/useWebSocketUpdates';
 import { formatClock } from '../../i18n/format';
 import { formatAmount } from '../../lib/medications';
+import { doseAnswer } from '../../lib/doseAnswer';
 import { hush, speak } from '../../lib/speech';
 import type { UnitSystem } from '../../lib/units';
 import {
@@ -14,6 +15,7 @@ import {
     type BookEvent, type BookIntake, type BookPerson, type BookShoppingItem, type DayBookData, type DayItem, type PendingTicks,
 } from '../../lib/dayBook';
 import { HelpPanel, RexPanel } from './RexPanel';
+import type { QuestionState } from './useQuestion';
 import { useRex } from './useRex';
 import { firstName, itemName, medicineName, u, weatherKey, type BookWeather, type PageProps } from './shared';
 import { MessagePhoto, PhotoFrame } from './family';
@@ -74,6 +76,7 @@ const BACK_TO_TODAY_MS = 2 * 60_000;
 /** An information list is read slowly. */
 const BACK_FROM_LIST_MS = 5 * 60_000;
 const ASK_AGAIN_MS = 15 * 60_000;
+const ASK_TIMES = 2;
 const FAMILY_TAPS = 5;
 const FAMILY_TAPS_MS = 3_000;
 const ACK_KEY = 'opencare.dayBookAcknowledged';
@@ -192,14 +195,16 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     /** Nothing comes up by itself in the middle of a conversation. */
     const talking = rex.state.phase !== 'idle' || rex.emergency !== null;
     // What a spoken answer does to the card that is open. Set below, on every render.
-    const take = useRef<(text: string) => boolean>(() => false);
-    const { expect: expectAnswer, forget } = rex;
-    const askAloud = useCallback((text: string) => expectAnswer(speak(text), (heard) => take.current(heard)), [expectAnswer]);
+    const take = useRef<(key: string, text: string) => boolean>(() => false);
+    const { ask, forget } = rex;
+    /** `unclear`: what to say when the answer was not understood; without it he is only telling something. */
+    const askAloud = useCallback((key: string, text: string, unclear?: string) => ask({ key, text, unclear, take: (heard) => take.current(key, heard) }), [ask]);
 
     const message = quiet ? undefined : events.find((e) =>
         readTitle(e.title).kind === 'message' && new Date(e.start_time) <= now && !acknowledged.includes(`${e.id}|${e.start_time}`));
+    const messageKey = message ? `message ${message.id}` : null;
     const messageText = message ? readTitle(message.title).text : null;
-    useEffect(() => { if (messageText) askAloud(`${t('daybook:message.title')}. ${messageText}`); }, [messageText, t, askAloud]);
+    useEffect(() => { if (messageKey && messageText) askAloud(messageKey, `${t('daybook:message.title')}. ${messageText}`); }, [messageKey, messageText, t, askAloud]);
     const acknowledge = () => {
         if (!message) return;
         const next = [...acknowledged, `${message.id}|${message.start_time}`].slice(-50);
@@ -209,7 +214,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
 
     // A quiet morning: the server asks, and tells the family if nobody answers.
     const checkin = !message && !talking && book.checkin !== null;
-    useEffect(() => { if (checkin) askAloud(t('daybook:checkin.ask')); }, [checkin, t, askAloud]);
+    useEffect(() => { if (checkin) askAloud('checkin', t('daybook:checkin.ask'), t('daybook:checkin.unclear')); }, [checkin, t, askAloud]);
     const answerCheckin = (answer: 'fine' | 'not_good') => {
         void save(() => api.post('/api/kiosk/day-book/checkin', { answer }));
         say(t(`daybook:checkin.${answer}_reply`));
@@ -227,7 +232,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     const letter = !quiet && !message && !card && !checkin && !talking ? book.messages[0] ?? null : null;
     const letterId = letter?.id ?? null;
     const letterText = letter ? `${t(letter.has_photo ? 'daybook:letter.photo' : 'daybook:letter.title', { name: firstName(letter.author_name) })}. ${letter.content}` : '';
-    useEffect(() => { if (letterId) askAloud(letterText); }, [letterId, letterText, askAloud]);
+    useEffect(() => { if (letterId) askAloud(`letter ${letterId}`, letterText); }, [letterId, letterText, askAloud]);
     const answerLetter = (reply: 'thanks' | 'love' | 'call' | null) => {
         if (!letter) return;
         void save(() => api.post(`/api/kiosk/day-book/messages/${letter.id}/seen`, { reply }));
@@ -238,12 +243,12 @@ const DayBook: React.FC<DayBookProps> = (props) => {
     useEffect(() => {
         if (!waiting || !waiting.due || card || message || letter || checkin || talking) return;
         const before = asked.current.get(waiting.key);
-        const timeToAsk = now >= waiting.due && !quiet && (!before || (before.times < 2 && now.getTime() - before.at >= ASK_AGAIN_MS));
+        const timeToAsk = now >= waiting.due && !quiet && (!before || (before.times < ASK_TIMES && now.getTime() - before.at >= ASK_AGAIN_MS));
         if (!reminder && !timeToAsk) return;
         asked.current.set(waiting.key, { at: now.getTime(), times: (before?.times ?? 0) + 1 });
         setCard({ kind: 'dose', key: waiting.key });
         if (reminder) onReminderShown();
-        else askAloud(t('daybook:dose.ask', { name: itemName(t, waiting) }));
+        askAloud(`dose ${waiting.key}`, t(`daybook:dose.ask.${waiting.period}`), t('daybook:dose.unclear'));
     }, [waiting, card, message, letter, checkin, talking, askAloud, now, quiet, reminder, onReminderShown, t]);
 
     // Every page finds its own way back to Today.
@@ -296,19 +301,29 @@ const DayBook: React.FC<DayBookProps> = (props) => {
         setCard({ kind, key: item.key });
     };
     const cardItem = card && card.kind !== 'call' ? items.find((i) => i.key === card.key) ?? null : null;
-    const confirmDose = async () => {
-        if (!cardItem) return;
+    /** True when it is saved on the server. */
+    const confirmDose = async (): Promise<boolean> => {
+        if (!cardItem) return false;
         const path = card?.kind === 'undo' ? '/api/kiosk/day-book/intakes/undo' : '/api/kiosk/intakes/confirm';
         const ids = cardItem.intakes.filter((i) => (card?.kind === 'undo' ? i.status === 'taken' : i.status === 'pending')).map((i) => i.id);
         const taken = card?.kind !== 'undo';
-        await save(() => api.post(path, { intake_ids: ids, source: props.source, ticked_at: Date.now() }),
+        const saved = await save(() => api.post(path, { intake_ids: ids, source: props.source, ticked_at: Date.now() }),
             (p) => ({ ...p, intakes: { ...p.intakes, ...Object.fromEntries(ids.map((id) => [id, taken ? localNow() : null])) } }));
         setCard(null);
+        return saved !== null;
     };
 
-    take.current = (text) => {
+    /** The card on top, which is the only one a spoken answer may reach. */
+    const topCard = messageKey ?? (checkin ? 'checkin' : letter ? `letter ${letter.id}` : card?.kind === 'dose' && cardItem ? `dose ${card.key}` : null);
+    take.current = (key, text) => {
+        if (key !== topCard || busy) return false;
         const answer = yesOrNo(text);
-        if (message) { if (answer === 'yes' || /\b(ok|okay|got it|thank)/i.test(text)) { acknowledge(); return true; } return false; }
+        if (message) {
+            if (answer !== 'yes' && !/\b(ok|okay|got it|thank|thanks|all right|alright)\b/i.test(text)) return false;
+            acknowledge();
+            say(t('daybook:message.noted'));
+            return true;
+        }
         if (checkin) {
             const bad = /\b(no|not|bad|ill|sick|unwell|terrible|awful|poorly)\b/i.test(text);
             if (!bad && answer !== 'yes' && !/\b(fine|good|ok|okay|all right|alright|well)\b/i.test(text)) return false;
@@ -319,16 +334,22 @@ const DayBook: React.FC<DayBookProps> = (props) => {
             const reply = /\bcall\b|\bphone\b/i.test(text) ? 'call' : /\bthank/i.test(text) ? 'thanks' : null;
             if (!reply && !/\b(ok|okay|lovely|nice)\b/i.test(text)) return false;
             answerLetter(reply);
+            say(reply ? t('daybook:letter.sent', { name: firstName(letter.author_name) }) : t('daybook:message.noted'));
             return true;
         }
-        if (card && card.kind === 'dose' && cardItem) {
-            if (answer === 'yes') { void confirmDose(); return true; }
-            if (answer === 'no') { setCard(null); return true; }
-        }
-        return false;
+        if (card?.kind !== 'dose' || !cardItem) return false;
+        const dose = doseAnswer(text);
+        if (!dose) return false;
+        const name = itemName(t, cardItem);
+        // Said back, so that a misheard yes does not go unnoticed. save() speaks when it could not be saved.
+        if (dose === 'yes') { void confirmDose().then((saved) => { if (saved) say(t('daybook:dose.ticked', { name })); }); return true; }
+        const again = (asked.current.get(cardItem.key)?.times ?? 0) < ASK_TIMES;
+        setCard(null);
+        say(t(dose === 'unsure' ? 'daybook:dose.unsure' : again ? 'daybook:dose.askLater' : 'daybook:dose.notTicked'));
+        return true;
     };
+    useEffect(() => { forget(topCard); }, [topCard, forget]);
     const asking = Boolean(message || checkin || letter || card);
-    useEffect(() => { if (!asking) forget(); }, [asking, forget]);
     // A new version waits for a quiet moment by day: never in a conversation, and never at
     // night, when somebody may be counting on "Rex, help". An unanswered card comes back by itself.
     useFreshPage(quiet || talking || props.covered || busy ? null : asking ? FRESH_AFTER_CARD_MS : FRESH_AFTER_MS);
@@ -421,21 +442,21 @@ const DayBook: React.FC<DayBookProps> = (props) => {
             </footer>
 
             {message && messageText && (
-                <Moment urgent icon={MessageSquare} title={t('daybook:message.title')} heading={messageText}>
+                <Moment ears={rex.question} urgent icon={MessageSquare} title={t('daybook:message.title')} heading={messageText}>
                     <button type="button" className="db-btn big yes" onClick={acknowledge}><Check style={u(44)} strokeWidth={3} aria-hidden="true" />{t('daybook:message.ok')}</button>
                     <button type="button" className="db-btn big" onClick={() => void speak(messageText)}><Volume2 style={u(44)} aria-hidden="true" />{t('daybook:message.again')}</button>
                 </Moment>
             )}
 
             {checkin && (
-                <Moment calm icon={Hand} title={t('daybook:checkin.title', { name })} heading={t('daybook:checkin.ask')}>
+                <Moment ears={rex.question} calm icon={Hand} title={t('daybook:checkin.title', { name })} heading={t('daybook:checkin.ask')}>
                     <button type="button" className="db-btn big yes" disabled={busy} onClick={() => answerCheckin('fine')}><Check style={u(44)} strokeWidth={3} aria-hidden="true" />{t('daybook:checkin.fine')}</button>
                     <button type="button" className="db-btn big" disabled={busy} onClick={() => answerCheckin('not_good')}>{t('daybook:checkin.not_good')}</button>
                 </Moment>
             )}
 
             {letter && (
-                <Moment calm icon={letter.has_photo ? ImageIcon : MessageSquare} title={t(letter.has_photo ? 'daybook:letter.photo' : 'daybook:letter.title', { name: firstName(letter.author_name) })}
+                <Moment ears={rex.question} calm icon={letter.has_photo ? ImageIcon : MessageSquare} title={t(letter.has_photo ? 'daybook:letter.photo' : 'daybook:letter.title', { name: firstName(letter.author_name) })}
                     heading={letter.content} before={letter.has_photo ? <MessagePhoto id={letter.id} /> : undefined} three>
                     <button type="button" className="db-btn big yes" disabled={busy} onClick={() => answerLetter('thanks')}>{t('daybook:letter.thanks')}</button>
                     <button type="button" className="db-btn big blue" disabled={busy} onClick={() => answerLetter('call')}>{t('daybook:letter.call')}</button>
@@ -462,6 +483,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
 
             {!message && !checkin && cardItem && card && card.kind !== 'call' && (
                 <Moment
+                    ears={card.kind === 'dose' ? rex.question : null}
                     icon={Bell}
                     title={`${formatClock(cardItem.due)}  ${itemName(t, cardItem)}`}
                     before={(
@@ -475,7 +497,7 @@ const DayBook: React.FC<DayBookProps> = (props) => {
                             {cardItem.intakes.length > 4 && <b>+ {cardItem.intakes.length - 4}</b>}
                         </div>
                     )}
-                    heading={card.kind === 'dose' ? t('daybook:dose.ask', { name: itemName(t, cardItem) })
+                    heading={card.kind === 'dose' ? t(`daybook:dose.ask.${cardItem.period}`)
                         : card.kind === 'undo' ? t('daybook:dose.undoAsk', { name: itemName(t, cardItem) })
                             : t(`daybook:dose.${card.kind}Title`, { time: formatClock(cardItem.due) })}
                     hint={card.kind === 'dose' ? t('daybook:dose.hint') : undefined}
@@ -506,20 +528,31 @@ const DayBook: React.FC<DayBookProps> = (props) => {
 };
 
 const Moment: React.FC<{
+    /** He listens for the answer to this card. */
+    ears?: QuestionState | null;
     icon: typeof Bell; title: string; heading: string; urgent?: boolean; calm?: boolean; three?: boolean; before?: React.ReactNode; text?: string; hint?: string; children: React.ReactNode;
-}> = ({ icon: Icon, title, heading, urgent, calm, three, before, text, hint, children }) => (
+}> = ({ ears, icon: Icon, title, heading, urgent, calm, three, before, text, hint, children }) => {
+    const { t } = useTranslation('daybook');
+    const listening = ears?.listening === true;
+    return (
     <div className="db-veil" role="alertdialog" aria-modal="true" aria-label={heading}>
-        <div className="db-moment" data-tone={urgent ? 'urgent' : calm ? 'calm' : 'now'}>
-            <header><Icon style={u(46)} aria-hidden="true" /><span className="db-ellipsis">{title}</span></header>
+        <div className="db-moment" data-tone={urgent ? 'urgent' : calm ? 'calm' : 'now'} data-ears={listening ? 'open' : undefined}>
+            <header>
+                {listening ? <Mic style={u(46)} aria-hidden="true" /> : <Icon style={u(46)} aria-hidden="true" />}
+                <span className="db-ellipsis">{title}</span>
+                {listening && <span className="db-ears" role="status">{t('daybook:rex.listening')}</span>}
+            </header>
             <div className="body">
                 {before}
                 {heading && <h2>{heading}</h2>}
+                {ears?.heard && <p className="db-heard"><b>{t('daybook:rex.heard')}</b> {ears.heard}</p>}
                 {text && <p style={{ fontSize: 'calc(32 * var(--u))', marginBottom: 'calc(20 * var(--u))' }}>{text}</p>}
                 <div className={three ? 'answers three' : React.Children.count(React.isValidElement<{ children?: React.ReactNode }>(children) && children.type === React.Fragment ? children.props.children : children) > 1 ? 'answers' : 'answers one'}>{children}</div>
                 {hint && <p className="hint">{hint}</p>}
             </div>
         </div>
     </div>
-);
+    );
+};
 
 export default DayBook;

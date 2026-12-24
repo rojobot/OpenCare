@@ -322,6 +322,8 @@ const Kiosk: React.FC<KioskProps> = ({ device }) => {
     useWebSocketUpdates('reminder', () => {
         void loadToday();
         setReminderOpen(true);
+        // The Day Book asks about the pills itself, and listens for the answer.
+        if (settings.style === 'daybook' && !isPhone) return;
         try {
             if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
             window.speechSynthesis.cancel();

@@ -4,6 +4,7 @@ import { api } from '../../lib/api';
 import { Ears, type EarsMode, type EarsProblem } from '../../lib/ears';
 import { hush, onSpeaking, setManner, speak } from '../../lib/speech';
 import { useHelp } from './useHelp';
+import { useQuestion, type Question } from './useQuestion';
 
 /**
  * A conversation with Rex: his name or the Talk button, a sentence, an answer in words
@@ -77,21 +78,24 @@ export function useRex(options: RexOptions) {
     /** Started by a touch, so somebody is there. His name may only have been the television. */
     const touched = useRef(false);
     const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    /** A question on the screen that takes an answer by voice (a dose, "Are you all right?"). */
-    const card = useRef<((text: string) => boolean) | null>(null);
 
     const waiting = useCallback((): EarsMode => (latest.current.paused || !latest.current.byName ? 'off' : latest.current.night ? (latest.current.nightHelp ? 'night' : 'off') : 'name'), []);
     const rest = useCallback(() => ears.current?.setMode(waiting()), [waiting]);
 
-    /** A call by the button may open the microphone for the answer, but never brings up the browser's question about it. */
+    /** Is there still something to listen for: a call for help, or a question on a card. */
+    const wanted = useRef<() => boolean>(() => false);
+    /** Rex may open the microphone for an answer, but never brings up the browser's question about it. */
     const openEars = useCallback(() => {
         if (!latest.current.able || hears.current) return;
         void navigator.permissions?.query({ name: 'microphone' as PermissionName })
-            .then((p) => { if (p.state === 'granted' && inEmergency.current) setCalled(true); }).catch(() => undefined);
+            .then((p) => { if (p.state === 'granted' && wanted.current() && !latest.current.paused) setCalled(true); }).catch(() => undefined);
     }, []);
     const release = useCallback(() => { rest(); setCalled(false); }, [rest]);
     const help = useHelp({ ears, hears, emergencyWords: options.emergencyWords, number: options.emergencyNumber, openEars, release });
     const { active: inEmergency, raise: raiseHelp } = help;
+    const card = useQuestion({ ears, hears, openEars, release });
+    const { ask: askCard, drop: dropCard, end: endCard, active: cardOpen, keyNow: cardKey } = card;
+    wanted.current = () => inEmergency.current || cardOpen();
 
     const close = useCallback(() => {
         round.current += 1;
@@ -125,10 +129,10 @@ export function useRex(options: RexOptions) {
         round.current += 1;
         clearTimeout(closing.current);
         start.current = null;
-        card.current = null;
+        dropCard();
         setState(IDLE);
         raiseHelp(how);
-    }, [raiseHelp]);
+    }, [raiseHelp, dropCard]);
 
     /** One sentence, by voice or touch. `loose`: heard in the room after his name, perhaps not meant for him. */
     const handle = useCallback(async (text: string, voice: boolean, loose = false) => {
@@ -162,7 +166,7 @@ export function useRex(options: RexOptions) {
     }, [answer, close, raise, t]);
 
     const onSilence = useCallback(() => {
-        if (card.current) { card.current = null; rest(); return; }
+        if (cardOpen()) { card.onSilence(); return; }
         if (inEmergency.current) { help.onSilence.current(); return; }
         if (now.current.phase === 'idle') { rest(); return; }
         // A question is asked twice. Then no answer means no.
@@ -183,14 +187,14 @@ export function useRex(options: RexOptions) {
         setState((s) => ({ ...s, phase: 'answer', ears: 'shut', reply: nothing ? t('daybook:rex.nothing') : s.reply }));
         const mine = round.current;
         closing.current = setTimeout(() => { if (mine === round.current) close(); }, stay ? READ_MS : 0);
-    }, [answer, close, handle, help.onSilence, inEmergency, rest, t]);
+    }, [answer, card, cardOpen, close, handle, help.onSilence, inEmergency, rest, t]);
 
     /** The Talk button, or his name said alone. */
     const talk = useCallback((whisper = false, byTouch = true) => {
         round.current += 1;
         clearTimeout(closing.current);
         hush();
-        card.current = null;
+        dropCard();
         missed.current = 0;
         touched.current = byTouch;
         setManner({ volume: whisper ? 0.35 : 1 });
@@ -204,23 +208,17 @@ export function useRex(options: RexOptions) {
         setState({ ...IDLE, phase: 'listening' });
         beep();
         listen(byTouch ? FOLLOW_UP_MS : NAME_MS);
-    }, [close, listen]);
+    }, [close, dropCard, listen]);
 
     const onText = useCallback((text: string) => {
         missed.current = 0;
         if (inEmergency.current) { help.onText(text); return; }
-        const open = card.current;
-        if (open) {
-            card.current = null;
-            if (open(text)) { rest(); return; }
-            // Not an answer to the card: only a sentence for Rex himself goes further.
-            if (!/\brex\b|\bhelp\b|\bfall?en\b|\bfell\b|\bpain\b|\bbreathe\b/i.test(text)) { rest(); return; }
-        }
+        if (cardOpen() && card.onText(text)) return;
         void handle(text, true);
-    }, [handle, help, inEmergency, rest]);
+    }, [card, cardOpen, handle, help, inEmergency]);
 
-    const events = useRef({ onText, onSilence, handle, raise, talk, close, helpListen: help.listen });
-    events.current = { onText, onSilence, handle, raise, talk, close, helpListen: help.listen };
+    const events = useRef({ onText, onSilence, handle, raise, talk, close, helpListen: help.listen, card });
+    events.current = { onText, onSilence, handle, raise, talk, close, helpListen: help.listen, card };
 
     useEffect(() => {
         if (!on) return;
@@ -231,13 +229,14 @@ export function useRex(options: RexOptions) {
                 onName: (words) => { if (words && inEmergency.current) events.current.onText(words); else if (words) { void events.current.handle(words, true, true); } else events.current.talk(false, false); },
                 onHelp: () => { if (!inEmergency.current) events.current.raise(latest.current.night ? 'night' : 'voice'); },
                 onText: (text) => events.current.onText(text),
-                onPartial: (text) => setState((s) => (s.phase === 'listening' || s.phase === 'answer' ? { ...s, heard: text } : s)),
+                onPartial: (text) => { events.current.card.onPartial(text); setState((s) => (s.phase === 'listening' || s.phase === 'answer' ? { ...s, heard: text } : s)); },
                 onSilence: () => events.current.onSilence(),
                 onProblem: (why) => {
                     if (gone) return;
                     setProblem(why);
                     setReady(false);
                     hears.current = false;
+                    events.current.card.deaf();
                     setState((s) => (s.ears === 'open' ? { ...s, ears: 'shut' } : s));
                     if (start.current) {
                         start.current = null;
@@ -259,6 +258,7 @@ export function useRex(options: RexOptions) {
                 const first = start.current;
                 start.current = null;
                 if (inEmergency.current) events.current.helpListen();
+                else if (events.current.card.active()) events.current.card.listen();
                 else if (first) events.current.talk(first.whisper);
             });
         };
@@ -270,29 +270,25 @@ export function useRex(options: RexOptions) {
     useEffect(() => { setManner({ slow }); }, [slow]);
     // The base state follows the hour and the other windows, but never cuts a conversation short.
     useEffect(() => {
-        if (paused) { round.current += 1; clearTimeout(closing.current); start.current = null; setState(IDLE); if (!inEmergency.current) setCalled(false); }
-        if (now.current.phase === 'idle' || paused) { if (!inEmergency.current && !card.current) rest(); }
-    }, [night, nightHelp, paused, byName, ready, inEmergency, rest]);
+        if (paused) { round.current += 1; clearTimeout(closing.current); start.current = null; setState(IDLE); dropCard(); if (!inEmergency.current) setCalled(false); }
+        if (now.current.phase === 'idle' || paused) { if (!inEmergency.current && !cardOpen()) rest(); }
+    }, [night, nightHelp, paused, byName, ready, inEmergency, rest, cardOpen, dropCard]);
 
     /** Hears his name (or at night a call for help) without a touch. */
     const listening = able && byName && ready && problem === null;
-    /** Takes the answer to a card by voice, once the question has been read out. */
-    const expect = useCallback((spoken: Promise<void>, take: (text: string) => boolean) => {
-        if (!ears.current || !latest.current.byName) return;
-        const mine = round.current;
-        void spoken.then(() => {
-            if (mine !== round.current || inEmergency.current || now.current.phase !== 'idle' || latest.current.paused) return;
-            card.current = take;
-            listen(ANSWER_MS);
-        });
-    }, [inEmergency, listen]);
-    const forget = useCallback(() => { if (card.current) { card.current = null; rest(); } }, [rest]);
+    /** Says what a card says, then takes the answer by voice. The words are said even when he cannot listen. */
+    const ask = useCallback((question: Question) => {
+        if (inEmergency.current || now.current.phase !== 'idle' || latest.current.paused) { if (!inEmergency.current) void speak(question.text); return; }
+        askCard(question);
+    }, [askCard, inEmergency]);
+    /** Another card is on top, or none: its question is over. */
+    const forget = useCallback((except: string | null) => { if (cardKey() !== except) endCard(); }, [cardKey, endCard]);
 
     return useMemo(() => ({
-        state, emergency: help.state, problem, listening, talk, close, raise, imOk: help.imOk, because: help.because, listNames: help.listNames, expect, forget,
+        state, emergency: help.state, problem, listening, talk, close, raise, imOk: help.imOk, because: help.because, listNames: help.listNames, question: card.state, ask, forget,
         say: (text: string) => void handle(text, false),
         wake: () => ears.current?.wake(),
-    }), [state, help, problem, listening, talk, close, raise, expect, forget, handle]);
+    }), [state, help, problem, listening, talk, close, raise, card.state, ask, forget, handle]);
 }
 
 /** A soft sign that he is listening, for those who are not looking at the screen. */
